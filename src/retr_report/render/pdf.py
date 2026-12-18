@@ -124,9 +124,8 @@ def build_pdf(path, rows, q, pq, cur, prev, commentary, pulled, cfg, missing=())
     st += [H("Recorded sales"), Spacer(1, 4),
            grid(["Date", "Property", "Municipality", "Units", "Price", "Per unit", "Buyer", "Seller"], body,
                 [42, 98, 58, 32, 66, 52, rest, rest], {3, 4, 5}, 7.5)]
-    notes = {"†": "† Buyer and seller may be related (shared names or contacts in public filings). The price is in line with "
-                  "the market, so the sale is counted.",
-             "‡": "‡ Unit count corrected from public listings; the state filing undercounts the units included in the sale.",
+    notes = {"†": "† Buyer and seller may be related (shared names or contacts in public filings); not yet confirmed either way.",
+             "‡": "‡ Unit count corrected on review; the state filing undercounts the units included in the sale.",
              "*": "* Unit count could not be confirmed for the full sale price, so no per-unit price is shown and the sale is "
                   "left out of the per-unit figures. Unit totals use the filed count."}
     for k in "†‡*":

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RETR Market Report</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --ink: #1C2733; --mute: #5B6875; --faint: #8A96A3; --rule: #DDE3E8; --bg: #F5F7F9; --card: #FFFFFF;
+    --acc: #1F5673; --acc-2: #2E7AA1; --acc-soft: #E8F1F6; --ok: #2F7D4F; --ok-soft: #E7F3EC;
+    --no: #A3412E; --no-soft: #F8E9E5; --warn: #946200; --warn-soft: #FBF2DC;
+    --r: 10px; --shadow: 0 1px 2px rgba(28,39,51,.06), 0 4px 16px rgba(28,39,51,.05);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  a { color: var(--acc); }
+  .top { background: var(--acc); color: #fff; }
+  .top .wrap { display: flex; align-items: center; gap: 14px; height: 58px; }
+  .mark { width: 30px; height: 30px; border-radius: 7px; background: rgba(255,255,255,.16); display: grid; place-items: center; font-weight: 700; font-size: 13px; letter-spacing: .5px; }
+  .brand { font-weight: 650; letter-spacing: .2px; }
+  .pill { margin-left: auto; font-size: 12.5px; padding: 4px 10px; border-radius: 99px; background: rgba(255,255,255,.14); }
+  .pill.on::before, .pill.off::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
+  .pill.on::before { background: #7BE0A5; } .pill.off::before { background: #C9D3DB; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  .steps { display: flex; gap: 6px; margin: 26px 0 22px; padding: 0; list-style: none; }
+  .steps li { flex: 1; font-size: 13px; color: var(--faint); border-top: 3px solid var(--rule); padding-top: 8px; }
+  .steps li b { display: block; font-size: 14px; color: var(--mute); font-weight: 600; }
+  .steps li.done { border-color: var(--acc-2); } .steps li.done b { color: var(--ink); }
+  .steps li.now { border-color: var(--acc); color: var(--acc); } .steps li.now b { color: var(--acc); }
+  h1 { font-size: 28px; line-height: 1.2; margin: 6px 0 6px; letter-spacing: -.3px; }
+  h2 { font-size: 19px; margin: 30px 0 10px; }
+  .lede { color: var(--mute); margin: 0 0 22px; max-width: 680px; }
+  .panel { background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); box-shadow: var(--shadow); padding: 22px; }
+  .drop { display: block; border: 2px dashed #B8C6D1; border-radius: var(--r); background: var(--card); padding: 46px 20px; text-align: center; cursor: pointer; transition: .15s; }
+  .drop:hover, .drop.over { border-color: var(--acc); background: var(--acc-soft); }
+  .drop strong { display: block; font-size: 17px; margin-bottom: 4px; }
+  .drop span { color: var(--mute); font-size: 14px; }
+  .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 22px; }
+  .how div { font-size: 13.5px; color: var(--mute); }
+  .how b { display: block; color: var(--ink); font-size: 14px; margin-bottom: 2px; }
+  .btn { display: inline-block; text-decoration: none; color: var(--ink); border: 1px solid var(--rule); background: #fff; border-radius: 8px; padding: 8px 15px; cursor: pointer; font-weight: 550; font-size: 14px; }
+  .btn:hover { border-color: #B8C6D1; }
+  .btn.primary { background: var(--acc); border-color: var(--acc); color: #fff; }
+  .btn.primary:hover { background: #18465F; }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--acc); padding-left: 6px; padding-right: 6px; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.sm { padding: 5px 11px; font-size: 13px; }
+  .navbar { display: flex; align-items: center; gap: 10px; margin: 26px 0 60px; }
+  .navbar .grow { flex: 1; }
+  .hint { color: var(--mute); font-size: 13.5px; }
+  .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: var(--r); overflow: hidden; }
+  .summary div { background: var(--card); padding: 14px 16px; }
+  .summary small { color: var(--mute); font-size: 12.5px; }
+  .summary b { display: block; font-size: 24px; letter-spacing: -.3px; }
+  .progress { height: 6px; border-radius: 9px; background: var(--rule); overflow: hidden; margin: 8px 0 18px; }
+  .progress i { display: block; height: 100%; background: var(--ok); width: 0; transition: width .3s; }
+  .card { background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); box-shadow: var(--shadow); margin-bottom: 14px; overflow: hidden; }
+  .card.answered { box-shadow: none; }
+  .card-h { display: flex; gap: 12px; align-items: flex-start; padding: 16px 20px 0; }
+  .addr { font-weight: 650; font-size: 16.5px; }
+  .meta { color: var(--mute); font-size: 13px; }
+  .tags { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .tag { font-size: 11.5px; font-weight: 600; padding: 3px 8px; border-radius: 99px; background: var(--warn-soft); color: var(--warn); white-space: nowrap; }
+  .tag.related { background: #EEE8F7; color: #5B3D8F; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr 1fr 2.2fr; gap: 10px; margin: 14px 20px 0; padding: 12px 14px; background: var(--bg); border-radius: 8px; font-size: 13.5px; }
+  .facts small { display: block; color: var(--mute); font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; }
+  .body { padding: 14px 20px 18px; }
+  .q { font-size: 15.5px; font-weight: 650; margin: 0 0 6px; }
+  .why { margin: 0 0 12px; padding-left: 18px; color: var(--mute); font-size: 13.5px; }
+  .research { border-left: 3px solid var(--acc-2); background: var(--acc-soft); border-radius: 0 8px 8px 0; padding: 10px 14px; margin-bottom: 12px; font-size: 13.5px; }
+  .research .lbl { font-size: 11.5px; font-weight: 700; color: var(--acc); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 3px; display: flex; gap: 8px; align-items: center; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
+  .chip { font-size: 12px; background: #fff; border: 1px solid #CFE0EA; border-radius: 99px; padding: 2px 9px; }
+  .sources { margin-top: 6px; font-size: 12.5px; }
+  .sources a { margin-right: 10px; }
+  .suggest { display: flex; gap: 12px; align-items: center; border: 1px dashed #B8C6D1; border-radius: 8px; padding: 9px 12px; margin-bottom: 12px; font-size: 13.5px; }
+  .suggest b { white-space: nowrap; }
+  .suggest .grow { flex: 1; color: var(--mute); }
+  .answer { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; background: #fff; padding: 8px 14px; cursor: pointer; font-weight: 550; font-size: 14px; }
+  .seg button + button { border-left: 1px solid var(--rule); }
+  .seg button.on.keep { background: var(--ok); color: #fff; }
+  .seg button.on.drop { background: var(--no); color: #fff; }
+  input[type=text], input[type=number], input[type=date], select, textarea { border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; background: #fff; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--acc-soft); border-color: var(--acc-2); }
+  .answer input[type=number] { width: 210px; }
+  .answer input[type=text] { flex: 1; min-width: 160px; }
+  .done-line { display: flex; gap: 10px; align-items: center; padding: 12px 20px; border-top: 1px solid var(--rule); font-size: 14px; }
+  .verdict { font-weight: 650; }
+  .verdict.keep { color: var(--ok); } .verdict.drop { color: var(--no); }
+  details.removed { margin-top: 10px; }
+  details.removed summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
+  .rtable { width: 100%; border-collapse: collapse; font-size: 13.5px; background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); overflow: hidden; }
+  .rtable th { text-align: left; font-size: 12px; color: var(--mute); font-weight: 600; padding: 8px 12px; border-bottom: 1px solid var(--rule); background: var(--bg); }
+  .rtable td { padding: 8px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .rtable tr.grp td { background: #FAFBFC; font-weight: 600; color: var(--mute); font-size: 12.5px; }
+  .rtable tr.restored td { background: var(--ok-soft); }
+  .num { text-align: right; white-space: nowrap; }
+  .note { background: var(--warn-soft); border-radius: 8px; padding: 10px 14px; font-size: 13.5px; margin-top: 12px; }
+  .form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
+  .form label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+  .form .full { grid-column: 1 / -1; }
+  .form input, .form select, .form textarea { width: 100%; }
+  textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
+  .desc-bar { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .src { font-size: 12.5px; color: var(--mute); }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .tile { background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); padding: 14px 16px; }
+  .tile small { color: var(--mute); font-size: 12.5px; }
+  .tile b { display: block; font-size: 26px; letter-spacing: -.4px; margin: 2px 0; }
+  .tile span { color: var(--faint); font-size: 12.5px; }
+  .viewer { width: 100%; height: 900px; border: 1px solid var(--rule); border-radius: var(--r); background: #fff; margin-top: 16px; }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; display: none; max-width: 90vw; z-index: 9; }
+  .toast.err { background: var(--no); }
+  .spin { display: inline-block; width: 13px; height: 13px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: s .7s linear infinite; vertical-align: -2px; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  .hidden { display: none !important; }
+  @media (max-width: 760px) {
+    .how, .summary, .tiles, .form { grid-template-columns: 1fr 1fr; }
+    .facts { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="mark">RE</div><div class="brand">RETR Market Report</div>
+  <div id="ai" class="pill off">AI agents off</div>
+</div></header>
+
+<main class="wrap">
+  <ol class="steps" id="steps">
+    <li data-s="upload"><b>1. Upload</b>RETR export</li>
+    <li data-s="review"><b>2. Review</b>Outlier sales</li>
+    <li data-s="details"><b>3. Details</b>Name and description</li>
+    <li data-s="report"><b>4. Report</b>Preview and download</li>
+  </ol>
+
+  <!-- 1 upload -->
+  <section id="upload">
+    <h1>Turn a state sales export into a client-ready market report</h1>
+    <p class="lede">Upload the RETR export from the Wisconsin DOR property search (.csv, or .xlsx if you saved it from Excel). Clear non-sales are removed automatically; anything that looks off comes back to you as a question.</p>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".csv,.xlsx" multiple hidden>
+      <strong>Drop the export here, or click to choose</strong>
+      <span>Include last quarter too, so the report can compare the two</span>
+    </label>
+    <div id="rawbox" class="hint hidden" style="margin-top:12px"></div>
+    <div class="how">
+      <div><b>Rules remove the obvious</b>Condos, corrections, $0 transfers, filings that declare a relationship, the same owner on both sides.</div>
+      <div><b>You decide the rest</b>Possible family or affiliate deals and unit counts that don't add up. AI research suggests an answer; your answer is what counts.</div>
+      <div><b>Answers are remembered</b>Next quarter you're only asked about new deals. Every decision is in the audit workbook.</div>
+    </div>
+  </section>
+
+  <!-- 2 review -->
+  <section id="review" class="hidden">
+    <h1>Review the outlier sales</h1>
+    <p class="lede" id="review-lede"></p>
+    <div class="summary" id="summary"></div>
+    <h2 id="q-head"></h2>
+    <div class="progress"><i id="bar"></i></div>
+    <div id="cards"></div>
+    <div id="missing"></div>
+    <details class="removed" id="removed-box">
+      <summary id="removed-sum"></summary>
+      <p class="hint">These were removed by the rules. If one is actually a real sale, include it anyway.</p>
+      <table class="rtable"><thead><tr><th>Property</th><th>Quarter</th><th class="num">Units</th><th class="num">Price</th><th>Why</th><th></th></tr></thead>
+        <tbody id="removed"></tbody></table>
+    </details>
+    <div class="navbar">
+      <button class="btn" onclick="go('upload')">Back</button><div class="grow"></div>
+      <span class="hint" id="left"></span>
+      <button class="btn primary" id="to-details" onclick="go('details')">Continue</button>
+    </div>
+  </section>
+
+  <!-- 3 details -->
+  <section id="details" class="hidden">
+    <h1>Name and describe the report</h1>
+    <p class="lede">These go on the cover. They're remembered for next time.</p>
+    <div class="panel form">
+      <div class="full"><label for="title">Report title</label><input type="text" id="title"></div>
+      <div><label for="by">Prepared by</label><input type="text" id="by" placeholder="Company or name"></div>
+      <div><label for="contact">Contact line</label><input type="text" id="contact" placeholder="Phone, email or website (optional)"></div>
+      <div><label for="quarter">Quarter to report on</label><select id="quarter"></select></div>
+      <div><label for="pulled">Data downloaded on</label><input type="date" id="pulled"></div>
+      <div class="full">
+        <label for="desc">Market commentary <span class="hint">(opens the report; leave blank to skip it)</span></label>
+        <textarea id="desc" placeholder="Two or three sentences on what happened this quarter."></textarea>
+        <div class="desc-bar"><button class="btn sm" id="draft" onclick="draft()">Draft it for me</button><span class="src" id="src"></span></div>
+      </div>
+    </div>
+    <div class="navbar">
+      <button class="btn" onclick="go('review')">Back</button><div class="grow"></div>
+      <button class="btn primary" id="build" onclick="build()">Build report</button>
+    </div>
+  </section>
+
+  <!-- 4 report -->
+  <section id="report" class="hidden">
+    <h1 id="r-title"></h1>
+    <p class="lede" id="r-lede"></p>
+    <div class="tiles" id="tiles"></div>
+    <div class="navbar" style="margin:18px 0 0">
+      <a class="btn primary" id="dl-pdf" download>Download PDF</a>
+      <a class="btn" id="dl-xlsx" download>Download audit workbook</a>
+      <div class="grow"></div>
+      <button class="btn ghost" onclick="go('review')">Change answers</button>
+      <button class="btn ghost" onclick="go('details')">Edit details</button>
+    </div>
+    <iframe class="viewer" id="viewer" title="Report preview"></iframe>
+    <div style="height:60px"></div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const usd = n => n == null ? "n/a" : "$" + Math.round(n).toLocaleString("en-US");
+const pct = n => Math.round(n * 100) + "%";
+const day = iso => new Date(iso + "T12:00").toLocaleDateString("en-US", {month: "short", day: "numeric"});
+let S = {status: null, state: null, step: "upload", drafts: {}, busy: {}};
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+function toast(msg, err) {
+  const t = $("toast"); t.textContent = msg; t.className = "toast" + (err ? " err" : ""); t.style.display = "block";
+  clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", err ? 6000 : 2500);
+}
+function go(step) {
+  if (step !== "upload" && !(S.state && S.state.loaded)) step = "upload";
+  S.step = step;
+  for (const s of ["upload", "review", "details", "report"]) $(s).classList.toggle("hidden", s !== step);
+  const order = ["upload", "review", "details", "report"];
+  document.querySelectorAll("#steps li").forEach(li => {
+    const i = order.indexOf(li.dataset.s), n = order.indexOf(step);
+    li.className = i < n ? "done" : i === n ? "now" : "";
+  });
+  if (step === "review") renderReview();
+  if (step === "details") renderDetails();
+  window.scrollTo({top: 0});
+}
+
+/* ---------- upload ---------- */
+const drop = $("drop");
+["dragenter", "dragover"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", ev => upload(ev.dataTransfer.files));
+$("file").addEventListener("change", ev => upload(ev.target.files));
+
+function readFile(f) {
+  return new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok({name: f.name, data: r.result}); r.onerror = bad; r.readAsDataURL(f); });
+}
+async function upload(list) {
+  if (!list || !list.length) return;
+  drop.querySelector("strong").innerHTML = '<span class="spin"></span> Reading the export…';
+  try {
+    S.state = await api("/api/upload", {files: await Promise.all([...list].map(readFile))});
+    go("review");
+  } catch (e) { toast(e.message, true); }
+  drop.querySelector("strong").textContent = "Drop the export here, or click to choose";
+  $("file").value = "";
+}
+async function useRaw() {
+  try { S.state = await api("/api/use-raw", {}); go("review"); } catch (e) { toast(e.message, true); }
+}
+
+/* ---------- review ---------- */
+function renderReview() {
+  const st = S.state, cards = st.cards, left = cards.length - st.answered;
+  const ruleRemoved = st.removed.filter(r => !r.restored).length;
+  $("review-lede").textContent = `${st.files.join(", ")}: ${st.records} records. The rules removed ${ruleRemoved} that aren't arm's-length sales. ` +
+    (cards.length ? `${cards.length} sale${cards.length > 1 ? "s look" : " looks"} off and need${cards.length > 1 ? "" : "s"} your call before they go in the report.` : "Nothing looks off.");
+  $("summary").innerHTML = [["Records in file", st.records], ["Removed by rules", ruleRemoved], ["Outliers to review", cards.length], ["In the report now", st.included]]
+    .map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join("");
+  $("q-head").textContent = cards.length ? `Outliers: ${st.answered} of ${cards.length} answered` : "No outliers to review";
+  $("bar").style.width = cards.length ? pct(st.answered / cards.length) : "100%";
+  $("cards").innerHTML = cards.map(cardHTML).join("");
+  $("missing").innerHTML = st.missing.map(m => `<div class="note"><b>Missing sale:</b> ${esc(m.address)}, ${esc(m.town)} was corrected on ${day(m.corrected)}, but its original filing (document ${esc(m.doc)}) isn't in this export, so its price is unknown. Look it up on the DOR site; it's noted in the report.</div>`).join("");
+  renderRemoved();
+  $("to-details").disabled = left > 0;
+  $("left").textContent = left > 0 ? `${left} left to answer` : "";
+}
+
+function cardHTML(c) {
+  const d = S.drafts[c.doc] ?? (c.answer ? {...c.answer} : {keep: null, units: null, note: ""});
+  S.drafts[c.doc] = d;
+  const tags = [...new Set(c.flags.map(f => f.kind))].map(k =>
+    `<span class="tag ${k}">${k === "related" ? "Possibly related" : k === "price" ? "Price looks low" : "Unit count"}</span>`).join("");
+  const head = `<div class="card-h"><div><div class="addr">${esc(c.address)} <span class="meta">· ${esc(c.town)}</span></div>
+      <div class="meta">${esc(c.quarter)} · recorded ${day(c.recorded)} · document ${esc(c.doc)}</div></div><div class="tags">${tags}</div></div>
+    <div class="facts"><div><small>Price</small>${usd(c.price)}</div><div><small>Units filed</small>${c.units}</div>
+      <div><small>Per unit</small>${usd(c.ppu)}</div><div><small>Seller → Buyer</small>${esc(c.seller)} → ${esc(c.buyer)}</div></div>`;
+  if (c.answer && !S.editing?.[c.doc]) {
+    const a = c.answer;
+    const v = `<span>` + (a.keep ? `<span class="verdict keep">Included</span>${a.units ? ` with ${a.units} units` : c.ask_units ? ", unit count unknown" : ""}` : `<span class="verdict drop">Excluded</span>`) + `</span>`;
+    return `<article class="card answered">${head}<div class="done-line">${v}${a.note ? ` <span class="hint">· ${esc(a.note)}</span>` : ""}
+      <div style="flex:1"></div><button class="btn sm" onclick="edit('${c.doc}')">Change</button></div></article>`;
+  }
+  const f = c.finding, busy = S.busy[c.doc];
+  const researchBtn = S.status.agents
+    ? `<button class="btn sm" ${busy ? "disabled" : ""} onclick="research('${c.doc}')">${busy ? '<span class="spin"></span> Researching…' : f ? "Research again" : "Research with AI"}</button>`
+    : "";
+  const research = f ? `<div class="research"><div class="lbl">Research · ${f.method === "agent" ? "AI agent" : "manual"} ${researchBtn}</div>${esc(f.summary)}
+      <div class="chips">${f.related_probability != null && c.flags.some(x => x.kind === "related") ? `<span class="chip">Related: ${pct(f.related_probability)} likely</span>` : ""}
+      ${f.units_estimate ? `<span class="chip">Units found: ${f.units_estimate} (${pct(f.units_confidence)} confident)</span>` : ""}</div>
+      ${f.sources?.length ? `<div class="sources">${f.sources.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join("")}</div>` : ""}</div>`
+    : researchBtn ? `<div class="research"><div class="lbl">Research ${researchBtn}</div>No research yet. The agent searches listings and public records, then suggests an answer.</div>` : "";
+  const s = c.suggestion;
+  const sugg = s ? `<div class="suggest"><b>Suggested:</b><span class="grow">${s.keep ? "Include" + (s.units ? ` with ${s.units} units` : "") : "Exclude"}. ${esc(s.why)}</span>
+      <button class="btn sm" onclick='useSuggestion("${c.doc}", ${JSON.stringify(s)})'>Use this</button></div>` : "";
+  return `<article class="card">${head}<div class="body">
+    <p class="q">${esc(c.question)}</p><ul class="why">${c.flags.map(x => `<li>${esc(x.text)}</li>`).join("")}</ul>
+    ${research}${sugg}
+    <div class="answer">
+      <div class="seg"><button class="${d.keep === true ? "on keep" : ""}" onclick="setKeep('${c.doc}', true)">Include</button><button class="${d.keep === false ? "on drop" : ""}" onclick="setKeep('${c.doc}', false)">Exclude</button></div>
+      ${c.ask_units && d.keep !== false ? `<input type="number" min="1" placeholder="Correct unit count" value="${d.units ?? ""}" oninput="S.drafts['${c.doc}'].units = this.value">` : ""}
+      <input type="text" placeholder="Note (optional), e.g. confirmed with the broker" value="${esc(d.note)}" oninput="S.drafts['${c.doc}'].note = this.value">
+      <button class="btn primary sm" ${d.keep == null ? "disabled" : ""} onclick="save('${c.doc}')">Save answer</button>
+    </div></div></article>`;
+}
+function setKeep(doc, v) { S.drafts[doc].keep = v; renderReview(); }
+function edit(doc) { S.editing = {...(S.editing || {}), [doc]: true}; renderReview(); }
+async function useSuggestion(doc, s) { S.drafts[doc] = {keep: s.keep, units: s.units, note: "Accepted suggestion: " + s.why}; await save(doc); }
+async function save(doc) {
+  const d = S.drafts[doc];
+  try {
+    S.state = await api("/api/decide", {doc, keep: d.keep, units: d.keep ? (d.units || null) : null, note: d.note || ""});
+    delete S.drafts[doc]; if (S.editing) delete S.editing[doc];
+    renderReview(); toast("Saved");
+  } catch (e) { toast(e.message, true); }
+}
+async function research(doc) {
+  S.busy[doc] = true; renderReview();
+  try { S.state = await api("/api/investigate", {doc}); toast("Research done"); }
+  catch (e) { toast(e.message, true); }
+  delete S.busy[doc]; renderReview();
+}
+function renderRemoved() {
+  const st = S.state, rows = st.removed;
+  $("removed-sum").textContent = `Removed automatically (${rows.filter(r => !r.restored).length})` +
+    (rows.some(r => r.restored) ? `, ${rows.filter(r => r.restored).length} included anyway` : "");
+  const groups = {};
+  rows.forEach(r => (groups[r.group] ??= []).push(r));
+  $("removed").innerHTML = Object.entries(groups).map(([g, rs]) =>
+    `<tr class="grp"><td colspan="6">${esc(g)} (${rs.length})</td></tr>` + rs.map(r =>
+      `<tr class="${r.restored ? "restored" : ""}"><td><b>${esc(r.address)}</b><br><span class="hint">${esc(r.town)} · ${esc(r.seller)} → ${esc(r.buyer)}</span></td>
+       <td style="white-space:nowrap">${esc(r.quarter)}</td><td class="num">${r.units}</td><td class="num">${usd(r.price)}</td><td class="hint">${esc(r.why)}</td>
+       <td class="num">${r.price > 0 ? `<button class="btn sm" onclick="restore('${r.doc}', ${!r.restored})">${r.restored ? "Undo" : "Include anyway"}</button>` : ""}</td></tr>`).join("")).join("");
+}
+async function restore(doc, keep) {
+  try {
+    S.state = await api("/api/decide", {doc, keep: keep ? true : null, note: keep ? "Included on review despite the rules" : ""});
+    renderReview(); toast(keep ? "Included" : "Removed again");
+  } catch (e) { toast(e.message, true); }
+}
+
+/* ---------- details ---------- */
+function renderDetails() {
+  const def = S.status.defaults, q = $("quarter");
+  if (!$("title").value) $("title").value = def.title;
+  if (!$("by").value) $("by").value = def.prepared_by;
+  if (!$("contact").value) $("contact").value = def.contact;
+  if (!$("pulled").value) $("pulled").value = S.status.today;
+  const cur = q.value;
+  q.innerHTML = S.state.quarters.map(x => `<option value="${x.key}">${x.label}</option>`).join("");
+  if (cur && S.state.quarters.some(x => x.key === cur)) q.value = cur;
+  $("draft").textContent = S.status.agents ? "Draft it with AI" : "Draft it from the numbers";
+}
+async function draft() {
+  const b = $("draft"), label = b.textContent;
+  b.disabled = true; b.innerHTML = '<span class="spin"></span> Writing…';
+  try {
+    const r = await api("/api/describe", {quarter: $("quarter").value, pulled: $("pulled").value});
+    $("desc").value = r.text;
+    $("src").textContent = r.source === "agent" ? "Written by AI; every number checked against the data." : "Written from the computed figures.";
+  } catch (e) { toast(e.message, true); }
+  b.disabled = false; b.textContent = label;
+}
+async function build() {
+  const b = $("build");
+  b.disabled = true; b.innerHTML = '<span class="spin"></span> Building…';
+  try {
+    const r = await api("/api/build", {quarter: $("quarter").value, pulled: $("pulled").value, title: $("title").value,
+      prepared_by: $("by").value, contact: $("contact").value, description: $("desc").value});
+    S.status.defaults = {title: $("title").value, prepared_by: $("by").value, contact: $("contact").value};
+    const t = r.tiles, stamp = "?t=" + Date.now();
+    $("r-title").textContent = `${$("title").value}, ${r.label}`;
+    $("r-lede").textContent = r.partial ? "Preliminary: the quarter isn't over yet, so this covers sales recorded so far." : "Ready to send.";
+    $("tiles").innerHTML = [["Sales", t.sales, t.prev_sales], ["Total volume", t.volume, t.prev_volume], ["Units sold", t.units, t.prev_units], ["Median price per unit", t.median_ppu, t.prev_median_ppu]]
+      .map(([a, v, p]) => `<div class="tile"><small>${a}</small><b>${esc(v)}</b><span>${p != null ? esc(t.prev_label) + ": " + esc(p) : "&nbsp;"}</span></div>`).join("");
+    $("dl-pdf").href = r.pdf; $("dl-xlsx").href = r.xlsx; $("viewer").src = r.pdf + stamp;
+    go("report");
+  } catch (e) { toast(e.message, true); }
+  b.disabled = false; b.textContent = "Build report";
+}
+
+/* ---------- start ---------- */
+(async () => {
+  S.status = await api("/api/status");
+  $("ai").textContent = S.status.agents ? "AI agents on" : "AI agents off";
+  $("ai").className = "pill " + (S.status.agents ? "on" : "off");
+  $("ai").title = S.status.agents ? "Research and AI-written commentary are available" : "Set ANTHROPIC_API_KEY before starting to turn on research and AI commentary";
+  if (S.status.raw_files.length) {
+    $("rawbox").innerHTML = `Or continue with what's already in <code>data/raw</code> (${S.status.raw_files.map(esc).join(", ")}). <button class="btn sm" onclick="useRaw()">Use these</button>`;
+    $("rawbox").classList.remove("hidden");
+  }
+  S.state = await api("/api/state");
+  go(S.state.loaded ? "review" : "upload");
+})();
+</script>
+</body>
+</html>

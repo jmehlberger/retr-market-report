@@ -3,7 +3,8 @@
 Order of operations
   1. Hard rules remove condos, corrections, related-party filings, $0 transfers and out-of-range sizes.
   2. Soft checks flag sales that might be related parties or might have a wrong unit count.
-  3. Research findings (agent or manual) and reviewer overrides resolve those flags.
+  3. Research findings (agent or manual) and reviewer decisions resolve those flags.
+     A reviewer can also restore a record the hard rules removed (keep = true).
 """
 from __future__ import annotations
 
@@ -62,11 +63,14 @@ def classify(rows: list[dict], cfg: dict, findings: dict | None = None, override
     graph = build_links(rows)
 
     for r in rows:
-        r.update(status=INCLUDED, why="", flags=[], finding=findings.get(r["doc"]),
+        r.update(status=INCLUDED, why="", flags=[], restored="", finding=findings.get(r["doc"]),
                  override=overrides.get(r["doc"]), units_final=r["units"], units_confident=True, units_source="filing")
         if why := _removal_reason(r, lo, hi):
-            r["status"], r["why"] = REMOVED, why
-            continue
+            if (r["override"] or {}).get("keep") is True and r["price"] > 0:
+                r["restored"] = why          # a reviewer overruled the rule
+            else:
+                r["status"], r["why"] = REMOVED, why
+                continue
         if names := surnames(r, "Grantor") & surnames(r, "Grantee"):
             r["flags"].append(("related", f"Seller and buyer contacts share the surname {', '.join(sorted(names)).title()}, "
                                           "but the filing says no relationship."))
@@ -93,7 +97,8 @@ def classify(rows: list[dict], cfg: dict, findings: dict | None = None, override
             r.update(units_final=int(f["units_estimate"]), units_confident=True, units_source="research")
         elif unit_doubt:
             r["units_confident"] = False
-        if r["flags"] and rc.get("flagged_policy", "keep") == "hold" and not ov.get("keep"):
+        r["reviewed"] = ov.get("keep") is True
+        if r["flags"] and rc.get("flagged_policy", "keep") == "hold" and not r["reviewed"]:
             r["status"], r["why"] = HELD, " ".join(t for _, t in r["flags"])
 
     for r in rows:
@@ -109,9 +114,9 @@ def classify(rows: list[dict], cfg: dict, findings: dict | None = None, override
 def markers(r: dict) -> str:
     """Footnote symbols for the sales table."""
     m = ""
-    if any(k == "related" for k, _ in r["flags"]):
+    if any(k == "related" for k, _ in r["flags"]) and not r.get("reviewed"):
         m += "†"
-    if r["units_source"] == "research":
+    if r["units_source"] in ("research", "reviewer") and r["units_final"] != r["units"]:
         m += "‡"
     if not r["units_confident"]:
         m += "*"

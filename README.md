@@ -4,11 +4,22 @@
 
 Wisconsin publishes every real estate transfer as a Real Estate Transfer Return (RETR). The data is public but messy: condo deeds, LLC shuffles between the same owners, corrections, $0 estate transfers and mistyped unit counts all sit next to real sales. A broker who wants a clean "what sold this quarter" report ends up scrubbing spreadsheets by hand.
 
-This project turns one CSV export into a client-ready PDF and an audit workbook in one command, and it is built to be rerun every quarter.
+This project turns one export into a client-ready PDF and an audit workbook. Rules clear out what is obviously not a sale, AI agents research what looks off, and a person makes the final call on every outlier through a small web app. It is built to be rerun every quarter.
+
+## The web app
+
+`retr-report serve` opens a four-step page in your browser:
+
+1. **Upload** the RETR export (.csv, or .xlsx if it was saved from Excel).
+2. **Review the outliers.** Each questionable sale is a card: the facts, why it was flagged, the research behind it, and a suggested answer. You include or exclude it, correct the unit count, and leave a note. Records the rules removed are listed too, and any of them can be put back. Nothing goes into the report until every outlier has an answer, and answers are saved, so next quarter only new deals are asked about.
+3. **Name and describe** the report: title, prepared by, contact line, quarter, and the opening commentary. Type your own, or have it drafted from the numbers (by the commentary agent when a key is set).
+4. **Preview and download** the PDF and the audit workbook.
+
+![Reviewing outliers](docs/app_review.png)
 
 ![Sample report](docs/sample_report.png)
 
-*Rendered from the synthetic fixture in `tests/fixtures`. See [docs/sample_report.pdf](docs/sample_report.pdf).*
+*Screens and report rendered from the synthetic fixture in `tests/fixtures`. See [docs/sample_report.pdf](docs/sample_report.pdf).*
 
 ## How it works
 
@@ -19,7 +30,8 @@ flowchart LR
     C -->|clean sales| F[Metrics]
     C -->|flagged sales| D[Investigator agent<br/>web search + structured finding]
     D --> E[(findings/*.json<br/>cached, versionable)]
-    G[overrides.toml<br/>reviewer decisions] --> C
+    W[Web app review<br/>include / exclude / units] --> G
+    G[decisions.json + overrides.toml<br/>reviewer decisions] --> C
     E --> C
     F --> H[Commentary agent<br/>numeric guardrail]
     F --> I[PDF report]
@@ -35,7 +47,7 @@ It then raises **soft flags** instead of guessing:
 
 **2. Investigator agent.** Each flagged sale goes to Claude with the filing facts and the specific doubt. The agent researches it with web search and must answer through a `submit_finding` tool, so the output is always structured: a related-party probability, a unit estimate with a confidence score, a plain summary and its sources. Findings are cached as JSON, so a deal is researched once and the result can be reviewed in a pull request.
 
-**3. Human in the loop.** `config/overrides.toml` holds reviewer decisions (drop this sale, the real unit count is 48). Overrides beat findings, and findings beat raw filings. A finding below `min_unit_confidence` never changes a number; it only explains a footnote.
+**3. Human in the loop.** Every flagged sale needs a person's answer before a report is built. The web app turns findings into suggested answers (include with 48 units; exclude, 85% likely related) and the reviewer accepts, changes or rejects them. Answers land in `data/decisions.json`. Hand-written decisions can also go in `config/overrides.toml`. Decisions beat findings, and findings beat raw filings. A reviewer can also overrule a hard rule and put a removed record back.
 
 **4. Commentary agent with a guardrail.** The model writes the opening commentary from a facts sheet built from the computed metrics. Every number in its draft must appear verbatim in that sheet, otherwise the draft is rejected and retried once, then replaced by a deterministic template. The commentary can be worded by a model but cannot invent a figure.
 
@@ -51,26 +63,27 @@ cd retr-market-report
 pip install -e ".[agents,dev]"
 pytest
 
-# demo on synthetic data, no key needed
+# the web app (opens a browser tab); upload tests/fixtures/sample_retr.csv to try it
+retr-report serve
+
+# or the command line, on synthetic data, no key needed
 retr-report build tests/fixtures/sample_retr.csv --quarter 2026Q4 --no-agents --findings tests/fixtures/findings
 ```
 
 ## Quarterly runbook
 
 1. On the [Wisconsin DOR site](https://tap.revenue.wi.gov/mta/_/), open *Search Wisconsin Property Data*, then Advanced. Filter County **Dane**, Number of Units **5-200**, and a Date Recorded range covering this quarter and the previous one. Select All, Generate Report, download the CSV into `data/raw/`.
-2. Research and build:
-   ```bash
-   export ANTHROPIC_API_KEY=...
-   retr-report run data/raw/*.csv --quarter 2027Q1
-   ```
-3. Skim `out/Sales audit.xlsx` (the Research tab). Record any correction in `config/overrides.toml` and rerun `retr-report build ...`.
-4. Send `out/Dane County Multifamily Report 2027Q1.pdf`.
+2. Run `retr-report serve`, upload the CSV, answer the outlier questions (click *Research with AI* on any you're unsure of), fill in the details, build.
+3. Send the PDF.
+
+The same flow without the page: `retr-report run data/raw/*.csv --quarter 2027Q1`, then record answers in `config/overrides.toml` and rerun `retr-report build ...`.
 
 | Command | What it does |
 |---|---|
 | `retr-report investigate CSV... --quarter Q` | Research new flagged sales and cache the findings |
 | `retr-report build CSV... --quarter Q` | Build the PDF and workbook from rules, findings and overrides |
 | `retr-report run CSV... --quarter Q` | Both, in order |
+| `retr-report serve` | The web app (localhost only; `--port`, `--no-browser`, `--no-agents`) |
 
 Options: `--pulled YYYY-MM-DD` (download date; a quarter ending later is marked preliminary), `--no-agents`, `--force` (re-research), `--config`, `--out`.
 
@@ -86,7 +99,9 @@ src/retr_report/
   entities.py        name/address normalization, entity graph, display text
   rules.py           removals, soft flags, resolution by findings and overrides
   metrics.py         quarter figures; the single source for every number shown
-  findings.py        finding cache (JSON) and reviewer overrides (TOML)
+  findings.py        finding cache (JSON) and reviewer decisions (JSON from the app, TOML by hand)
+  review.py          outlier questions and suggested answers for the reviewer
+  web/               local web app: stdlib HTTP server + one HTML page, no build step
   agents/
     investigator.py  web-search research agent with a structured tool output
     commentator.py   commentary agent + numeric guardrail + template fallback
@@ -94,13 +109,13 @@ src/retr_report/
   render/            PDF (reportlab) and audit workbook (openpyxl)
   cli.py
 config/              report settings and reviewer overrides
-tests/               rule, agent (fake client) and end-to-end tests on synthetic data
+tests/               rule, agent (fake client), web API and end-to-end tests on synthetic data
 scripts/make_sample_data.py   regenerates the synthetic fixture
 ```
 
 ## Data and privacy
 
-Real RETR exports name private individuals, so `data/raw/`, `data/findings/` and `out/` are git-ignored. Everything in the repo is synthetic. The state's data is informational and not guaranteed accurate; the report says so.
+Real RETR exports name private individuals, so `data/` (exports, findings, decisions) and `out/` are git-ignored. The web app binds to localhost only, and the API key stays in the server process, never in the page. Everything in the repo is synthetic. The state's data is informational and not guaranteed accurate; the report says so.
 
 ## Results on real data
 

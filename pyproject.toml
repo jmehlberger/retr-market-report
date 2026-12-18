@@ -21,5 +21,8 @@ retr-report = "retr_report.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+retr_report = ["web/*.html"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

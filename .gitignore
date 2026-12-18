@@ -1,6 +1,5 @@
 # Real transfer data names private individuals: keep it local.
-data/raw/
-data/findings/
+data/
 out/
 .env
 __pycache__/
