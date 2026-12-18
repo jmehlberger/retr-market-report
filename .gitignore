@@ -1,0 +1,9 @@
+# Real transfer data names private individuals: keep it local.
+data/raw/
+data/findings/
+out/
+.env
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
