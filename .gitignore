@@ -1,5 +1,7 @@
 # Real transfer data names private individuals: keep it local.
 data/
+config/*.local.toml
+config/brand/
 out/
 .env
 __pycache__/

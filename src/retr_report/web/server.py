@@ -21,14 +21,16 @@ from pathlib import Path
 from urllib.parse import quote, unquote
 
 from .. import findings as fs
+from ..config import load_config
 from ..agents import commentator, investigator
 from ..agents.llm import get_client
 from ..ingest import load, prev_quarter, qlabel, quarter_bounds
-from ..metrics import mm, quarter_stats
+from ..entities import address, town, who
+from ..metrics import BANDS, mm, quarter_stats
 from ..render.pdf import build_pdf
 from ..render.xlsx import build_xlsx
 from ..review import snapshot
-from ..rules import INCLUDED, classify
+from ..rules import INCLUDED, classify, markers
 
 STATIC = Path(__file__).with_name("index.html")
 SAFE_NAME = re.compile(r"[^A-Za-z0-9 ._-]")
@@ -47,7 +49,7 @@ class App:
 
     # ------------------------------------------------------------ state
     def cfg(self) -> dict:
-        return tomllib.loads(self.config.read_text())
+        return load_config(self.config)
 
     def reload(self) -> None:
         self.rows = load(self.files) if self.files else []
@@ -74,7 +76,9 @@ class App:
     # ------------------------------------------------------------ actions
     def status(self) -> dict:
         raw = sorted(p.name for p in self.raw.glob("*") if p.suffix.lower() in (".csv", ".xlsx")) if self.raw.exists() else []
-        return {"agents": self.client is not None, "raw_files": raw, "defaults": self.defaults(), "today": dt.date.today().isoformat()}
+        th = self.cfg()["theme"]
+        return {"agents": self.client is not None, "raw_files": raw, "defaults": self.defaults(), "today": dt.date.today().isoformat(),
+                "theme": {"accent": th["accent"], "accent_text": th["accent_text"]}}
 
     def upload(self, files: list[dict]) -> dict:
         if not files:
@@ -153,7 +157,28 @@ class App:
                  "prev_label": qlabel(pq), "prev_sales": prev["n"], "prev_units": prev["units"], "prev_volume": mm(prev["volume"]),
                  "prev_median_ppu": f"${prev['median_ppu']:,.0f}" if prev["median_ppu"] else "n/a"}
         return {"pdf": "/files/" + quote(pdf.name), "xlsx": "/files/" + quote(xlsx.name), "label": qlabel(quarter), "partial": partial,
-                "tiles": tiles, "included": sum(r["status"] == INCLUDED for r in self.rows)}
+                "tiles": tiles, "included": sum(r["status"] == INCLUDED for r in self.rows),
+                "kpi": {"n": cur["n"], "volume": cur["volume"], "units": cur["units"], "median_ppu": cur["median_ppu"]},
+                "dashboard": self.dashboard(quarter, pq, thru)}
+
+    def dashboard(self, quarter: str, pq: str, thru: dt.date) -> dict:
+        """Per-sale rows for this quarter and the one before, so the page can filter and chart them itself."""
+        start, end = quarter_bounds(pq)[0], quarter_bounds(quarter)[1]
+        months, d = [], start
+        while d <= end:
+            months.append(f"{d.year}-{d.month:02d}")
+            d = (d.replace(day=28) + dt.timedelta(days=4)).replace(day=1)
+        sales = []
+        for r in self.rows:
+            if r["status"] != INCLUDED or r["q"] not in (quarter, pq):
+                continue
+            band = next((f"{lo}-{hi}" for _, lo, hi in BANDS if lo <= r["units_final"] <= hi), "other")
+            sales.append({"doc": r["doc"], "q": r["q"], "date": r["rec"].isoformat(), "month": r["rec"].strftime("%Y-%m"),
+                          "address": address(r), "town": town(r), "units": r["units_final"], "price": r["price"],
+                          "ppu": r["ppu"], "band": band, "markers": markers(r),
+                          "buyer": who(r, "Grantee"), "seller": who(r, "Grantor")})
+        return {"quarter": quarter, "label": qlabel(quarter), "prev": pq, "prev_label": qlabel(pq), "months": months,
+                "through": thru.isoformat(), "bands": [{"key": f"{lo}-{hi}", "label": n} for n, lo, hi in BANDS], "sales": sales}
 
 
 def make_handler(app: App):

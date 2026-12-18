@@ -13,9 +13,13 @@ This project turns one export into a client-ready PDF and an audit workbook. Rul
 1. **Upload** the RETR export (.csv, or .xlsx if it was saved from Excel).
 2. **Review the outliers.** Each questionable sale is a card: the facts, why it was flagged, the research behind it, and a suggested answer. You include or exclude it, correct the unit count, and leave a note. Records the rules removed are listed too, and any of them can be put back. Nothing goes into the report until every outlier has an answer, and answers are saved, so next quarter only new deals are asked about.
 3. **Name and describe** the report: title, prepared by, contact line, quarter, and the opening commentary. Type your own, or have it drafted from the numbers (by the commentary agent when a key is set).
-4. **Preview and download** the PDF and the audit workbook.
+4. **Explore and download.** A dashboard of the quarter: KPI cards with six-month sparklines and quarter-over-quarter trends, monthly volume, volume by municipality, price per unit by property, and a searchable, sortable sales table. A size filter (5–9, 10–24, 25–200 units) updates every number and chart in place. Then download the PDF and the audit workbook.
 
 ![Reviewing outliers](docs/app_review.png)
+
+![Report dashboard](docs/app_dashboard.png)
+
+The page is one HTML file with no build step (Tailwind, Chart.js and Lucide from a CDN, Jost and Inter from Google Fonts), with light and dark themes. It needs an internet connection for those assets; the data never leaves your machine.
 
 ![Sample report](docs/sample_report.png)
 
@@ -112,6 +116,16 @@ config/              report settings and reviewer overrides
 tests/               rule, agent (fake client), web API and end-to-end tests on synthetic data
 scripts/make_sample_data.py   regenerates the synthetic fixture
 ```
+
+## The client report
+
+The PDF is laid out like an editorial print piece rather than a spreadsheet export. A cover page carries one large tracked word over an inset panel with an accent bar; the panel's artwork is drawn from the data itself (one bar per recorded sale, last quarter in gray, this quarter in the accent), or a photo if one is configured. Inside: section titles hanging off an accent bar, two-tier tracked labels, large light figures against the prior quarter, a monthly volume chart, breakdowns by building size and municipality, price per unit against the median, and every recorded sale with buyer and seller. Footnotes explain any sale that was questioned, and a short methodology closes it out.
+
+One type family runs through it (Jost, a geometric face in the Futura tradition, SIL Open Font License, embedded from `src/retr_report/render/fonts` with tabular digits baked in so every column of numbers lines up).
+
+## Theming
+
+The dashboard and the PDF read the same `[theme]` settings: accent colour, accent-as-text colour, the cover word, and optionally a cover photo, a PNG logo and a brokerage disclaimer. A real company's details go in `config/dane_multifamily.local.toml`, which is git-ignored and overrides the main config; see `config/dane_multifamily.local.example.toml`. The public repository stays generic.
 
 ## Data and privacy
 

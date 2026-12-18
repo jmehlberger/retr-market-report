@@ -15,6 +15,7 @@ import tomllib
 from pathlib import Path
 
 from . import findings as fs
+from .config import load_config
 from .agents import commentator, investigator
 from .agents.llm import get_client
 from .entities import address, town
@@ -26,7 +27,7 @@ from .rules import INCLUDED, classify
 
 
 def _setup(a):
-    cfg = tomllib.loads(Path(a.config).read_text())
+    cfg = load_config(a.config)
     q = a.quarter.upper().replace("-", "").replace(" ", "")
     if not re.fullmatch(r"20\d\dQ[1-4]", q):
         sys.exit("--quarter should look like 2026Q4")

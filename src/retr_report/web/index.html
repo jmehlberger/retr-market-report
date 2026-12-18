@@ -4,226 +4,317 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RETR Market Report</title>
-<link rel="icon" href="data:,">
-<style>
-  :root {
-    --ink: #1C2733; --mute: #5B6875; --faint: #8A96A3; --rule: #DDE3E8; --bg: #F5F7F9; --card: #FFFFFF;
-    --acc: #1F5673; --acc-2: #2E7AA1; --acc-soft: #E8F1F6; --ok: #2F7D4F; --ok-soft: #E7F3EC;
-    --no: #A3412E; --no-soft: #F8E9E5; --warn: #946200; --warn-soft: #FBF2DC;
-    --r: 10px; --shadow: 0 1px 2px rgba(28,39,51,.06), 0 4px 16px rgba(28,39,51,.05);
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231C1B18'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8h-7m7 0 5 4' stroke='%23FAF9F6' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@1.94.0/dist/umd/lucide.min.js"></script>
+<script>
+  // Theme before first paint, so there is no flash. Storage can be unavailable; fall back to the system setting.
+  (() => { let t = null; try { t = localStorage.getItem("retr-theme"); } catch (e) {}
+    if (t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark"); })();
+</script>
+<style type="text/tailwindcss">
+  @custom-variant dark (&:where(.dark, .dark *));
+  @theme {
+    --font-display: "Jost", ui-sans-serif, system-ui, sans-serif;
+    --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "Jost", ui-sans-serif, system-ui, sans-serif;
+    --color-canvas: var(--c-canvas); --color-surface: var(--c-surface); --color-sunk: var(--c-sunk);
+    --color-line: var(--c-line); --color-line-strong: var(--c-line-strong);
+    --color-ink: var(--c-ink); --color-muted: var(--c-muted); --color-faint: var(--c-faint);
+    --color-accent: var(--c-accent); --color-accent-ink: var(--c-accent-ink); --color-accent-soft: var(--c-accent-soft);
   }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  button, input, select, textarea { font: inherit; color: inherit; }
-  a { color: var(--acc); }
-  .top { background: var(--acc); color: #fff; }
-  .top .wrap { display: flex; align-items: center; gap: 14px; height: 58px; }
-  .mark { width: 30px; height: 30px; border-radius: 7px; background: rgba(255,255,255,.16); display: grid; place-items: center; font-weight: 700; font-size: 13px; letter-spacing: .5px; }
-  .brand { font-weight: 650; letter-spacing: .2px; }
-  .pill { margin-left: auto; font-size: 12.5px; padding: 4px 10px; border-radius: 99px; background: rgba(255,255,255,.14); }
-  .pill.on::before, .pill.off::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
-  .pill.on::before { background: #7BE0A5; } .pill.off::before { background: #C9D3DB; }
-  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
-  .steps { display: flex; gap: 6px; margin: 26px 0 22px; padding: 0; list-style: none; }
-  .steps li { flex: 1; font-size: 13px; color: var(--faint); border-top: 3px solid var(--rule); padding-top: 8px; }
-  .steps li b { display: block; font-size: 14px; color: var(--mute); font-weight: 600; }
-  .steps li.done { border-color: var(--acc-2); } .steps li.done b { color: var(--ink); }
-  .steps li.now { border-color: var(--acc); color: var(--acc); } .steps li.now b { color: var(--acc); }
-  h1 { font-size: 28px; line-height: 1.2; margin: 6px 0 6px; letter-spacing: -.3px; }
-  h2 { font-size: 19px; margin: 30px 0 10px; }
-  .lede { color: var(--mute); margin: 0 0 22px; max-width: 680px; }
-  .panel { background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); box-shadow: var(--shadow); padding: 22px; }
-  .drop { display: block; border: 2px dashed #B8C6D1; border-radius: var(--r); background: var(--card); padding: 46px 20px; text-align: center; cursor: pointer; transition: .15s; }
-  .drop:hover, .drop.over { border-color: var(--acc); background: var(--acc-soft); }
-  .drop strong { display: block; font-size: 17px; margin-bottom: 4px; }
-  .drop span { color: var(--mute); font-size: 14px; }
-  .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 22px; }
-  .how div { font-size: 13.5px; color: var(--mute); }
-  .how b { display: block; color: var(--ink); font-size: 14px; margin-bottom: 2px; }
-  .btn { display: inline-block; text-decoration: none; color: var(--ink); border: 1px solid var(--rule); background: #fff; border-radius: 8px; padding: 8px 15px; cursor: pointer; font-weight: 550; font-size: 14px; }
-  .btn:hover { border-color: #B8C6D1; }
-  .btn.primary { background: var(--acc); border-color: var(--acc); color: #fff; }
-  .btn.primary:hover { background: #18465F; }
-  .btn.ghost { border-color: transparent; background: transparent; color: var(--acc); padding-left: 6px; padding-right: 6px; }
-  .btn:disabled { opacity: .45; cursor: not-allowed; }
-  .btn.sm { padding: 5px 11px; font-size: 13px; }
-  .navbar { display: flex; align-items: center; gap: 10px; margin: 26px 0 60px; }
-  .navbar .grow { flex: 1; }
-  .hint { color: var(--mute); font-size: 13.5px; }
-  .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: var(--r); overflow: hidden; }
-  .summary div { background: var(--card); padding: 14px 16px; }
-  .summary small { color: var(--mute); font-size: 12.5px; }
-  .summary b { display: block; font-size: 24px; letter-spacing: -.3px; }
-  .progress { height: 6px; border-radius: 9px; background: var(--rule); overflow: hidden; margin: 8px 0 18px; }
-  .progress i { display: block; height: 100%; background: var(--ok); width: 0; transition: width .3s; }
-  .card { background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); box-shadow: var(--shadow); margin-bottom: 14px; overflow: hidden; }
-  .card.answered { box-shadow: none; }
-  .card-h { display: flex; gap: 12px; align-items: flex-start; padding: 16px 20px 0; }
-  .addr { font-weight: 650; font-size: 16.5px; }
-  .meta { color: var(--mute); font-size: 13px; }
-  .tags { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-  .tag { font-size: 11.5px; font-weight: 600; padding: 3px 8px; border-radius: 99px; background: var(--warn-soft); color: var(--warn); white-space: nowrap; }
-  .tag.related { background: #EEE8F7; color: #5B3D8F; }
-  .facts { display: grid; grid-template-columns: 1fr 1fr 1fr 2.2fr; gap: 10px; margin: 14px 20px 0; padding: 12px 14px; background: var(--bg); border-radius: 8px; font-size: 13.5px; }
-  .facts small { display: block; color: var(--mute); font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; }
-  .body { padding: 14px 20px 18px; }
-  .q { font-size: 15.5px; font-weight: 650; margin: 0 0 6px; }
-  .why { margin: 0 0 12px; padding-left: 18px; color: var(--mute); font-size: 13.5px; }
-  .research { border-left: 3px solid var(--acc-2); background: var(--acc-soft); border-radius: 0 8px 8px 0; padding: 10px 14px; margin-bottom: 12px; font-size: 13.5px; }
-  .research .lbl { font-size: 11.5px; font-weight: 700; color: var(--acc); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 3px; display: flex; gap: 8px; align-items: center; }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
-  .chip { font-size: 12px; background: #fff; border: 1px solid #CFE0EA; border-radius: 99px; padding: 2px 9px; }
-  .sources { margin-top: 6px; font-size: 12.5px; }
-  .sources a { margin-right: 10px; }
-  .suggest { display: flex; gap: 12px; align-items: center; border: 1px dashed #B8C6D1; border-radius: 8px; padding: 9px 12px; margin-bottom: 12px; font-size: 13.5px; }
-  .suggest b { white-space: nowrap; }
-  .suggest .grow { flex: 1; color: var(--mute); }
-  .answer { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
-  .seg button { border: 0; background: #fff; padding: 8px 14px; cursor: pointer; font-weight: 550; font-size: 14px; }
-  .seg button + button { border-left: 1px solid var(--rule); }
-  .seg button.on.keep { background: var(--ok); color: #fff; }
-  .seg button.on.drop { background: var(--no); color: #fff; }
-  input[type=text], input[type=number], input[type=date], select, textarea { border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; background: #fff; }
-  input:focus, select:focus, textarea:focus { outline: 2px solid var(--acc-soft); border-color: var(--acc-2); }
-  .answer input[type=number] { width: 210px; }
-  .answer input[type=text] { flex: 1; min-width: 160px; }
-  .done-line { display: flex; gap: 10px; align-items: center; padding: 12px 20px; border-top: 1px solid var(--rule); font-size: 14px; }
-  .verdict { font-weight: 650; }
-  .verdict.keep { color: var(--ok); } .verdict.drop { color: var(--no); }
-  details.removed { margin-top: 10px; }
-  details.removed summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
-  .rtable { width: 100%; border-collapse: collapse; font-size: 13.5px; background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); overflow: hidden; }
-  .rtable th { text-align: left; font-size: 12px; color: var(--mute); font-weight: 600; padding: 8px 12px; border-bottom: 1px solid var(--rule); background: var(--bg); }
-  .rtable td { padding: 8px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
-  .rtable tr.grp td { background: #FAFBFC; font-weight: 600; color: var(--mute); font-size: 12.5px; }
-  .rtable tr.restored td { background: var(--ok-soft); }
-  .num { text-align: right; white-space: nowrap; }
-  .note { background: var(--warn-soft); border-radius: 8px; padding: 10px 14px; font-size: 13.5px; margin-top: 12px; }
-  .form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
-  .form label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
-  .form .full { grid-column: 1 / -1; }
-  .form input, .form select, .form textarea { width: 100%; }
-  textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
-  .desc-bar { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
-  .src { font-size: 12.5px; color: var(--mute); }
-  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-  .tile { background: var(--card); border: 1px solid var(--rule); border-radius: var(--r); padding: 14px 16px; }
-  .tile small { color: var(--mute); font-size: 12.5px; }
-  .tile b { display: block; font-size: 26px; letter-spacing: -.4px; margin: 2px 0; }
-  .tile span { color: var(--faint); font-size: 12.5px; }
-  .viewer { width: 100%; height: 900px; border: 1px solid var(--rule); border-radius: var(--r); background: #fff; margin-top: 16px; }
-  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; display: none; max-width: 90vw; z-index: 9; }
-  .toast.err { background: var(--no); }
-  .spin { display: inline-block; width: 13px; height: 13px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: s .7s linear infinite; vertical-align: -2px; }
-  @keyframes s { to { transform: rotate(360deg); } }
+</style>
+<style>
+  @layer theme, base, components, utilities;
+  :root {
+    --c-canvas: #F4F4F4; --c-surface: #FFFFFF; --c-sunk: #F7F7F7; --c-line: #E3E3E3; --c-line-strong: #CFCFCF;
+    --c-ink: #111111; --c-muted: #5F5F5F; --c-faint: #969696;
+    --c-accent: var(--theme-accent, #00ACD8); --c-accent-ink: #007FA3; --c-accent-soft: #E3F5FA; --c-on-accent: #0B0B0B;
+    --amber-bg: #FAF1E1; --amber-fg: #8A5A0B; --violet-bg: #F1EEF7; --violet-fg: #5C4A88;
+    --rose-bg: #FBEDEB; --rose-fg: #A13D33; --btn-bg: #111111; --btn-fg: #FFFFFF; --tip-bg: #0E0E0E;
+    color-scheme: light;
+  }
+  .dark {
+    --c-canvas: #0B0B0B; --c-surface: #141414; --c-sunk: #101010; --c-line: #262626; --c-line-strong: #343434;
+    --c-ink: #F2F2F2; --c-muted: #A3A3A3; --c-faint: #6E6E6E;
+    --c-accent: var(--theme-accent, #00ACD8); --c-accent-ink: #3CC4EA; --c-accent-soft: rgba(0,172,216,.14); --c-on-accent: #0B0B0B;
+    --amber-bg: rgba(217,119,6,.14); --amber-fg: #F2B860; --violet-bg: rgba(139,108,214,.16); --violet-fg: #C3B2F0;
+    --rose-bg: rgba(220,90,80,.14); --rose-fg: #F09A90; --btn-bg: #F2F2F2; --btn-fg: #0B0B0B; --tip-bg: #1C1C1C;
+    color-scheme: dark;
+  }
+  html { background: var(--c-canvas); }
+  body { margin: 0; background: var(--c-canvas); color: var(--c-ink); font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+         font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01"; }
+  /* scrollbars */
+  * { scrollbar-width: thin; scrollbar-color: var(--c-line-strong) transparent; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: var(--c-line-strong); border-radius: 10px; border: 3px solid var(--c-canvas); }
+  ::-webkit-scrollbar-track { background: transparent; }
   .hidden { display: none !important; }
-  @media (max-width: 760px) {
-    .how, .summary, .tiles, .form { grid-template-columns: 1fr 1fr; }
-    .facts { grid-template-columns: 1fr 1fr; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @keyframes s { to { transform: rotate(360deg); } }
+  @layer components {
+    svg.lucide { width: 15px; height: 15px; stroke-width: 1.8; flex: none; }
+    .num, table td, table th, .kpi-value { font-variant-numeric: tabular-nums; }
+    .mono { font-family: Jost, Inter, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+    .micro { font-family: Jost, Inter, sans-serif; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--c-ink); font-weight: 600; }
+    .micro.soft { color: var(--c-faint); font-weight: 500; }
+    .display { font-family: Jost, Inter, sans-serif; font-weight: 300 !important; letter-spacing: .025em; font-variant-numeric: tabular-nums; }
+    .sec { border-left: 3px solid var(--c-accent); padding-left: 14px; }
+    .sec-cap { font-family: Jost, Inter, sans-serif; font-size: 10.5px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--c-ink); margin-top: 2px; }
+    .card { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 4px; transition: border-color .18s, background-color .18s; }
+    .card.hoverable:hover { border-color: var(--c-line-strong); }
+    .hair { border-color: var(--c-line); }
+    /* buttons */
+    .btn { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border-radius: 4px; font-weight: 500; font-size: 13.5px;
+           border: 1px solid var(--c-line); background: var(--c-surface); color: var(--c-ink); cursor: pointer; text-decoration: none;
+           transition: background-color .15s, border-color .15s, opacity .15s, transform .05s; white-space: nowrap; }
+    .btn:hover { border-color: var(--c-line-strong); background: var(--c-sunk); }
+    .btn:active { transform: translateY(.5px); }
+    .btn.primary { background: var(--c-accent); color: var(--c-on-accent); border-color: var(--c-accent); font-family: Jost, Inter, sans-serif;
+                   font-weight: 600; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; border-radius: 2px; padding: 0 16px; }
+    .btn.primary:hover { opacity: .9; background: var(--c-accent); }
+    .btn.primary svg { stroke-width: 2.2; }
+    .btn.quiet { border-color: transparent; background: transparent; color: var(--c-muted); }
+    .btn.quiet:hover { color: var(--c-ink); background: var(--c-sunk); }
+    .btn.sm { height: 28px; padding: 0 10px; font-size: 12.5px; border-radius: 7px; }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+    .btn svg { width: 15px; height: 15px; stroke-width: 1.8; }
+    /* pills */
+    .pill { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 99px; font-size: 11.5px; font-weight: 550; white-space: nowrap; }
+    .pill svg { width: 12px; height: 12px; stroke-width: 2.2; }
+    .p-amber { background: var(--amber-bg); color: var(--amber-fg); }
+    .p-violet { background: var(--violet-bg); color: var(--violet-fg); }
+    .p-rose { background: var(--rose-bg); color: var(--rose-fg); }
+    .p-green { background: var(--c-accent-soft); color: var(--c-accent-ink); }
+    .p-neutral { background: var(--c-sunk); color: var(--c-muted); border: 1px solid var(--c-line); }
+    /* segmented control */
+    .seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--c-sunk); border: 1px solid var(--c-line); border-radius: 9px; }
+    .seg button { height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--c-muted); font: 500 13px Inter, sans-serif;
+                  cursor: pointer; transition: background-color .15s, color .15s, box-shadow .15s; display: inline-flex; align-items: center; gap: 6px; }
+    .seg button:hover { color: var(--c-ink); }
+    .seg button.on { background: var(--c-surface); color: var(--c-ink); box-shadow: 0 0 0 1px var(--c-line); }
+    .seg button.on.keep { color: var(--c-accent-ink); }
+    .seg button.on.drop { color: var(--rose-fg); }
+    .seg button svg { width: 14px; height: 14px; }
+    /* inputs */
+    .field { width: 100%; height: 36px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--c-line); background: var(--c-surface); color: var(--c-ink);
+             font: 400 14px Inter, sans-serif; transition: border-color .15s, box-shadow .15s; }
+    textarea.field { height: auto; min-height: 112px; padding: 10px 11px; line-height: 1.55; resize: vertical; }
+    .field::placeholder { color: var(--c-faint); }
+    .field:focus { outline: none; border-color: var(--c-accent); box-shadow: 0 0 0 3px var(--c-accent-soft); }
+    /* tabs */
+    .tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--c-line); }
+    .tabs button { position: relative; padding: 10px 0 12px; border: 0; background: none; color: var(--c-muted); font: 500 13.5px Inter, sans-serif; cursor: pointer; display: inline-flex; gap: 7px; align-items: center; }
+    .tabs button svg { width: 15px; height: 15px; }
+    .tabs button:hover { color: var(--c-ink); }
+    .tabs button.on { color: var(--c-ink); }
+    .tabs button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--c-accent); }
+    .tabs button { font-family: Jost, Inter, sans-serif; letter-spacing: .1em; text-transform: uppercase; font-size: 12px; font-weight: 500; }
+    /* steps */
+    .step { display: flex; align-items: center; gap: 10px; color: var(--c-faint); font-size: 13px; white-space: nowrap; }
+    .step .n { width: 22px; height: 22px; border-radius: 99px; border: 1px solid var(--c-line-strong); display: grid; place-items: center; font: 500 11px Jost, Inter, sans-serif; }
+    .step.done { color: var(--c-muted); } .step.done .n { background: var(--c-sunk); border-color: var(--c-line); color: var(--c-accent-ink); }
+    .step.now { color: var(--c-ink); font-weight: 550; } .step.now .n { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); }
+    .step { font-family: Jost, Inter, sans-serif; letter-spacing: .12em; text-transform: uppercase; font-size: 11.5px; }
+    .step-line { flex: 1; height: 1px; background: var(--c-line); min-width: 18px; }
+    /* tables */
+    .tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+    .tbl th { text-align: left; font-family: Jost, Inter, sans-serif; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--c-ink); font-weight: 600;
+              padding: 10px 14px; border-bottom: 1px solid var(--c-line); background: var(--c-surface); position: sticky; top: 0; z-index: 1; white-space: nowrap; }
+    .tbl th.sort { cursor: pointer; user-select: none; } .tbl th.sort:hover { color: var(--c-ink); }
+    .tbl td { padding: 11px 14px; border-bottom: 1px solid var(--c-line); vertical-align: top; }
+    .tbl thead th { border-bottom: 1px solid var(--c-ink); }
+    .tbl tbody tr { transition: background-color .12s; }
+    .tbl tbody tr:hover td { background: var(--c-sunk); }
+    .tbl tbody tr:last-child td { border-bottom: 0; }
+    .tbl .r { text-align: right; }
+    .tbl tr.grp td { background: var(--c-sunk); color: var(--c-muted); font-size: 11.5px; font-weight: 600; letter-spacing: .03em; padding: 7px 14px; }
+    .tbl tr.restored td { background: var(--c-accent-soft); }
+    /* misc */
+    .drop { border: 1px dashed var(--c-line-strong); border-radius: 4px; background: var(--c-surface); transition: border-color .2s, background-color .2s; cursor: pointer; }
+    .drop:hover, .drop.over { border-color: var(--c-accent); background: var(--c-accent-soft); }
+    .research { border: 1px solid var(--c-line); background: var(--c-sunk); border-radius: 10px; }
+    .fade { animation: fade .28s ease both; }
+    .spin { width: 14px; height: 14px; border: 1.8px solid currentColor; border-right-color: transparent; border-radius: 50%; display: inline-block; animation: s .7s linear infinite; }
+    .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 12px); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 50;
+             background: var(--tip-bg); color: #ECEDEE; border: 1px solid #22262F; border-radius: 10px; padding: 9px 14px; font-size: 13px; display: flex; gap: 8px; align-items: center; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.err { background: #2A1513; border-color: #5A2A25; color: #F6C9C3; }
+    .toast svg { width: 15px; height: 15px; }
+    .bar { height: 4px; border-radius: 4px; background: var(--c-line); overflow: hidden; }
+    .bar i { display: block; height: 100%; background: var(--c-accent); border-radius: 4px; transition: width .4s cubic-bezier(.2,.8,.2,1); }
+    i[data-lucide] { display: inline-block; width: 15px; height: 15px; }
+    a.src-link { color: var(--c-muted); text-decoration: underline; text-decoration-color: var(--c-line-strong); text-underline-offset: 3px; }
+    a.src-link:hover { color: var(--c-ink); }
+    .viewer { width: 100%; height: 980px; border: 1px solid var(--c-line); border-radius: 12px; background: var(--c-surface); }
   }
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap">
-  <div class="mark">RE</div><div class="brand">RETR Market Report</div>
-  <div id="ai" class="pill off">AI agents off</div>
-</div></header>
-
-<main class="wrap">
-  <ol class="steps" id="steps">
-    <li data-s="upload"><b>1. Upload</b>RETR export</li>
-    <li data-s="review"><b>2. Review</b>Outlier sales</li>
-    <li data-s="details"><b>3. Details</b>Name and description</li>
-    <li data-s="report"><b>4. Report</b>Preview and download</li>
-  </ol>
-
-  <!-- 1 upload -->
-  <section id="upload">
-    <h1>Turn a state sales export into a client-ready market report</h1>
-    <p class="lede">Upload the RETR export from the Wisconsin DOR property search (.csv, or .xlsx if you saved it from Excel). Clear non-sales are removed automatically; anything that looks off comes back to you as a question.</p>
-    <label class="drop" id="drop">
-      <input type="file" id="file" accept=".csv,.xlsx" multiple hidden>
-      <strong>Drop the export here, or click to choose</strong>
-      <span>Include last quarter too, so the report can compare the two</span>
-    </label>
-    <div id="rawbox" class="hint hidden" style="margin-top:12px"></div>
-    <div class="how">
-      <div><b>Rules remove the obvious</b>Condos, corrections, $0 transfers, filings that declare a relationship, the same owner on both sides.</div>
-      <div><b>You decide the rest</b>Possible family or affiliate deals and unit counts that don't add up. AI research suggests an answer; your answer is what counts.</div>
-      <div><b>Answers are remembered</b>Next quarter you're only asked about new deals. Every decision is in the audit workbook.</div>
+<header class="sticky top-0 z-20" style="background:#0E0E0E;color:#F2F2F2">
+  <div class="mx-auto flex h-14 max-w-[1120px] items-center gap-3 px-6">
+    <span class="inline-block h-5 w-[3px]" style="background:var(--c-accent)"></span>
+    <span style="font-family:Jost,Inter,sans-serif;font-size:13px;font-weight:500;letter-spacing:.24em">RETR MARKET REPORT</span>
+    <span style="color:#555">/</span><span class="text-[12px]" style="color:#A3A3A3;font-family:Jost,Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase" id="crumb">New report</span>
+    <div class="ml-auto flex items-center gap-2">
+      <span id="ai" class="pill p-neutral"><i data-lucide="sparkles"></i><span>AI off</span></span>
+      <button class="btn quiet sm" id="theme" aria-label="Toggle dark mode" onclick="toggleTheme()" style="color:#D0D0D0"><i data-lucide="moon"></i></button>
     </div>
-  </section>
+  </div>
+</header>
 
-  <!-- 2 review -->
-  <section id="review" class="hidden">
-    <h1>Review the outlier sales</h1>
-    <p class="lede" id="review-lede"></p>
-    <div class="summary" id="summary"></div>
-    <h2 id="q-head"></h2>
-    <div class="progress"><i id="bar"></i></div>
-    <div id="cards"></div>
-    <div id="missing"></div>
-    <details class="removed" id="removed-box">
-      <summary id="removed-sum"></summary>
-      <p class="hint">These were removed by the rules. If one is actually a real sale, include it anyway.</p>
-      <table class="rtable"><thead><tr><th>Property</th><th>Quarter</th><th class="num">Units</th><th class="num">Price</th><th>Why</th><th></th></tr></thead>
-        <tbody id="removed"></tbody></table>
-    </details>
-    <div class="navbar">
-      <button class="btn" onclick="go('upload')">Back</button><div class="grow"></div>
-      <span class="hint" id="left"></span>
-      <button class="btn primary" id="to-details" onclick="go('details')">Continue</button>
-    </div>
-  </section>
+<main class="mx-auto max-w-[1120px] px-6 pb-24">
+  <nav class="my-7 flex items-center gap-3" id="steps">
+    <div class="step" data-s="upload"><span class="n">01</span>Upload</div><div class="step-line"></div>
+    <div class="step" data-s="review"><span class="n">02</span>Review outliers</div><div class="step-line"></div>
+    <div class="step" data-s="details"><span class="n">03</span>Details</div><div class="step-line"></div>
+    <div class="step" data-s="report"><span class="n">04</span>Report</div>
+  </nav>
 
-  <!-- 3 details -->
-  <section id="details" class="hidden">
-    <h1>Name and describe the report</h1>
-    <p class="lede">These go on the cover. They're remembered for next time.</p>
-    <div class="panel form">
-      <div class="full"><label for="title">Report title</label><input type="text" id="title"></div>
-      <div><label for="by">Prepared by</label><input type="text" id="by" placeholder="Company or name"></div>
-      <div><label for="contact">Contact line</label><input type="text" id="contact" placeholder="Phone, email or website (optional)"></div>
-      <div><label for="quarter">Quarter to report on</label><select id="quarter"></select></div>
-      <div><label for="pulled">Data downloaded on</label><input type="date" id="pulled"></div>
-      <div class="full">
-        <label for="desc">Market commentary <span class="hint">(opens the report; leave blank to skip it)</span></label>
-        <textarea id="desc" placeholder="Two or three sentences on what happened this quarter."></textarea>
-        <div class="desc-bar"><button class="btn sm" id="draft" onclick="draft()">Draft it for me</button><span class="src" id="src"></span></div>
+  <!-- 01 upload -->
+  <section id="upload" class="fade">
+    <div class="grid gap-10 md:grid-cols-[1.05fr_1fr] md:items-center">
+      <div>
+        <div class="sec"><h1 class="display text-[38px] leading-[1.12]">A quarterly market report from raw transfer filings.</h1>
+        <p class="sec-cap mt-3">Wisconsin DOR · Real estate transfer returns</p></div>
+        <p class="mt-4 max-w-[460px] text-[15px] text-muted">Upload the property search export. Filings that aren't sales are removed automatically, anything that looks off comes back to you as a question, and you sign off before a number reaches a client.</p>
+        <div class="mt-7 grid gap-4 text-[13px]">
+          <div class="flex gap-3"><i data-lucide="filter" class="mt-0.5 text-faint"></i><div><b class="font-medium">Rules clear the noise.</b> <span class="text-muted">Condos, corrections, $0 transfers, declared relationships, the same owner on both sides.</span></div></div>
+          <div class="flex gap-3"><i data-lucide="scan-search" class="mt-0.5 text-faint"></i><div><b class="font-medium">You make the calls.</b> <span class="text-muted">Possible affiliate deals and unit counts that don't add up, with research and a suggested answer.</span></div></div>
+          <div class="flex gap-3"><i data-lucide="history" class="mt-0.5 text-faint"></i><div><b class="font-medium">Answers carry over.</b> <span class="text-muted">Next quarter you're only asked about new deals. Every decision lands in the audit workbook.</span></div></div>
+        </div>
+      </div>
+      <div>
+        <label class="drop block px-8 py-14 text-center" id="drop">
+          <input type="file" id="file" accept=".csv,.xlsx" multiple hidden>
+          <div class="mx-auto mb-4 grid h-11 w-11 place-items-center rounded-[10px] border hair bg-sunk"><i data-lucide="file-spreadsheet" style="width:20px;height:20px" class="text-muted"></i></div>
+          <div class="font-medium" id="drop-title">Drop the RETR export here</div>
+          <div class="mt-1 text-[13px] text-muted">or click to choose a <span class="mono text-[12px]">.csv</span> or <span class="mono text-[12px]">.xlsx</span> file</div>
+          <div class="mt-5 text-[12px] text-faint">Include the previous quarter too, so the report can compare them.</div>
+        </label>
+        <div id="rawbox" class="card mt-3 hidden items-center gap-3 px-4 py-3 text-[13px]"></div>
       </div>
     </div>
-    <div class="navbar">
-      <button class="btn" onclick="go('review')">Back</button><div class="grow"></div>
-      <button class="btn primary" id="build" onclick="build()">Build report</button>
+  </section>
+
+  <!-- 02 review -->
+  <section id="review" class="hidden">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div><div class="sec"><h1 class="display text-[30px]">Review the Outliers</h1><p class="sec-cap" id="files-label"></p></div>
+        <p class="mt-3 max-w-[620px] text-muted" id="review-lede"></p></div>
+    </div>
+    <div class="card mt-6 grid grid-cols-2 md:grid-cols-4" id="summary"></div>
+    <div class="mt-8 flex items-center justify-between"><h2 class="display text-[20px]" id="q-head"></h2><span class="mono text-[12px] text-muted" id="q-count"></span></div>
+    <div class="bar mt-3"><i id="bar" style="width:0"></i></div>
+    <div id="cards" class="mt-5 space-y-3"></div>
+    <div id="missing" class="mt-3 space-y-3"></div>
+    <div class="card mt-6 overflow-hidden">
+      <button class="flex w-full items-center gap-3 px-5 py-4 text-left" id="removed-sum" onclick="toggleRemoved()">
+        <i data-lucide="chevron-right" id="removed-chev" class="text-faint transition-transform"></i>
+        <span class="font-medium" id="removed-title"></span><span class="text-[13px] text-muted">Put any of them back if it was a real sale.</span>
+      </button>
+      <div id="removed-box" class="hidden max-h-[520px] overflow-auto border-t hair">
+        <table class="tbl"><thead><tr><th>Property</th><th>Quarter</th><th class="r">Units</th><th class="r">Price</th><th>Reason</th><th></th></tr></thead><tbody id="removed"></tbody></table>
+      </div>
+    </div>
+    <div class="mt-8 flex items-center gap-3">
+      <button class="btn" onclick="go('upload')"><i data-lucide="arrow-left"></i>Back</button><div class="flex-1"></div>
+      <span class="text-[13px] text-muted" id="left"></span>
+      <button class="btn primary" id="to-details" onclick="go('details')">Continue<i data-lucide="arrow-right"></i></button>
     </div>
   </section>
 
-  <!-- 4 report -->
-  <section id="report" class="hidden">
-    <h1 id="r-title"></h1>
-    <p class="lede" id="r-lede"></p>
-    <div class="tiles" id="tiles"></div>
-    <div class="navbar" style="margin:18px 0 0">
-      <a class="btn primary" id="dl-pdf" download>Download PDF</a>
-      <a class="btn" id="dl-xlsx" download>Download audit workbook</a>
-      <div class="grow"></div>
-      <button class="btn ghost" onclick="go('review')">Change answers</button>
-      <button class="btn ghost" onclick="go('details')">Edit details</button>
+  <!-- 03 details -->
+  <section id="details" class="hidden">
+    <div class="sec"><h1 class="display text-[30px]">Report Details</h1><p class="sec-cap">Shown on the cover · remembered for next time</p></div>
+    <div class="card mt-6 grid gap-5 p-6 md:grid-cols-2">
+      <div class="md:col-span-2"><label class="micro mb-1.5 block" for="title">Report title</label><input class="field" id="title"></div>
+      <div><label class="micro mb-1.5 block" for="by">Prepared by</label><input class="field" id="by" placeholder="Company or name"></div>
+      <div><label class="micro mb-1.5 block" for="contact">Contact line</label><input class="field" id="contact" placeholder="Phone, email or website (optional)"></div>
+      <div><label class="micro mb-1.5 block" for="quarter">Quarter</label><select class="field" id="quarter"></select></div>
+      <div><label class="micro mb-1.5 block" for="pulled">Data downloaded on</label><input class="field mono text-[13px]" type="date" id="pulled"></div>
+      <div class="md:col-span-2">
+        <div class="mb-1.5 flex items-center justify-between"><label class="micro" for="desc">Market commentary</label><span class="text-[12px] text-faint">Opens the report. Leave blank to skip it.</span></div>
+        <textarea class="field" id="desc" placeholder="Two or three sentences on what moved this quarter."></textarea>
+        <div class="mt-2.5 flex items-center gap-3"><button class="btn sm" id="draft" onclick="draft()"><i data-lucide="sparkles"></i><span>Draft it for me</span></button><span class="text-[12px] text-muted" id="src"></span></div>
+      </div>
     </div>
-    <iframe class="viewer" id="viewer" title="Report preview"></iframe>
-    <div style="height:60px"></div>
+    <div class="mt-8 flex items-center gap-3">
+      <button class="btn" onclick="go('review')"><i data-lucide="arrow-left"></i>Back</button><div class="flex-1"></div>
+      <button class="btn primary" id="build" onclick="build()"><i data-lucide="file-check-2"></i><span>Build report</span></button>
+    </div>
+  </section>
+
+  <!-- 04 report / dashboard -->
+  <section id="report" class="hidden">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <div class="mb-2 flex items-center gap-2"><span class="pill p-neutral mono" id="r-q"></span><span class="pill p-amber hidden" id="r-prelim"><i data-lucide="clock-3"></i>Preliminary</span></div>
+        <div class="sec"><h1 class="display text-[30px]" id="r-title"></h1><p class="sec-cap" id="r-cap"></p></div>
+        <p class="mt-3 text-muted" id="r-lede"></p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button class="btn quiet" onclick="go('review')"><i data-lucide="list-checks"></i>Answers</button>
+        <button class="btn quiet" onclick="go('details')"><i data-lucide="pencil-line"></i>Details</button>
+        <a class="btn" id="dl-xlsx" download><i data-lucide="sheet"></i>Audit workbook</a>
+        <a class="btn primary" id="dl-pdf" download><i data-lucide="download"></i>Download PDF</a>
+      </div>
+    </div>
+
+    <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+      <div class="seg" id="band-filter"></div>
+      <span class="text-[12px] text-faint" id="filter-note"></span>
+    </div>
+    <div class="mt-4 grid gap-3 md:grid-cols-4" id="kpis"></div>
+
+    <div class="tabs mt-8" id="tabs">
+      <button data-t="overview" class="on" onclick="tab('overview')"><i data-lucide="chart-line"></i>Overview</button>
+      <button data-t="sales" onclick="tab('sales')"><i data-lucide="table-2"></i>Sales <span class="mono text-[11px] text-faint" id="sales-count"></span></button>
+      <button data-t="pdf" onclick="tab('pdf')"><i data-lucide="file-text"></i>PDF preview</button>
+    </div>
+
+    <div id="t-overview" class="mt-5 grid gap-3 md:grid-cols-2">
+      <div class="card hoverable p-5 md:col-span-2">
+        <div class="flex items-baseline justify-between"><div><p class="micro">Monthly sales volume</p><p class="mt-1 text-[13px] text-muted" id="c-month-sub"></p></div>
+          <div class="flex gap-4 text-[12px] text-muted"><span class="flex items-center gap-1.5"><span class="inline-block h-[2px] w-4 rounded" style="background:var(--c-accent)"></span><span id="lg-cur"></span></span>
+          <span class="flex items-center gap-1.5"><span class="inline-block w-4 border-t-2 border-dashed" style="border-color:var(--c-faint)"></span><span id="lg-prev"></span></span></div></div>
+        <div class="mt-4 h-[240px]"><canvas id="c-month"></canvas></div>
+      </div>
+      <div class="card hoverable p-5"><p class="micro">Volume by municipality</p><p class="mt-1 text-[13px] text-muted" id="c-town-sub"></p><div class="mt-4 h-[260px]"><canvas id="c-town"></canvas></div></div>
+      <div class="card hoverable p-5"><p class="micro">Price per unit by property</p><p class="mt-1 text-[13px] text-muted" id="c-ppu-sub"></p><div class="mt-4 h-[260px]"><canvas id="c-ppu"></canvas></div></div>
+    </div>
+
+    <div id="t-sales" class="mt-5 hidden">
+      <div class="mb-3 flex items-center gap-3">
+        <div class="relative w-full max-w-[320px]"><i data-lucide="search" class="pointer-events-none absolute left-3 top-[10px] text-faint"></i><input class="field pl-9" id="q" placeholder="Search property, town, buyer, seller" oninput="renderSales()"></div>
+        <span class="text-[12px] text-faint" id="sales-note"></span>
+      </div>
+      <div class="card max-h-[620px] overflow-auto"><table class="tbl"><thead><tr id="sales-head"></tr></thead><tbody id="sales-body"></tbody></table></div>
+      <p class="mt-3 text-[12px] text-faint" id="sales-foot"></p>
+    </div>
+
+    <div id="t-pdf" class="mt-5 hidden"><iframe class="viewer" id="viewer" title="Report preview"></iframe></div>
   </section>
 </main>
 <div class="toast" id="toast"></div>
 
 <script>
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const usd = n => n == null ? "n/a" : "$" + Math.round(n).toLocaleString("en-US");
-const pct = n => Math.round(n * 100) + "%";
+const mm = n => n == null ? "n/a" : n >= 1e6 ? "$" + (n / 1e6).toFixed(1) + "M" : usd(n);
+const pct = n => (Math.abs(n) * 100).toFixed(1) + "%";
 const day = iso => new Date(iso + "T12:00").toLocaleDateString("en-US", {month: "short", day: "numeric"});
-let S = {status: null, state: null, step: "upload", drafts: {}, busy: {}};
+const monthName = ym => new Date(ym + "-15T12:00").toLocaleDateString("en-US", {month: "short"});
+const icons = () => window.lucide && lucide.createIcons({attrs: {"stroke-width": 1.8}});
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+let S = {status: null, state: null, step: "upload", drafts: {}, busy: {}, editing: {}, report: null, band: "all", tab: "overview",
+         sort: {key: "price", dir: -1}, charts: {}};
 
 async function api(path, body) {
   const r = await fetch(path, body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
@@ -232,138 +323,165 @@ async function api(path, body) {
   return j;
 }
 function toast(msg, err) {
-  const t = $("toast"); t.textContent = msg; t.className = "toast" + (err ? " err" : ""); t.style.display = "block";
-  clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", err ? 6000 : 2500);
+  const t = $("toast");
+  t.className = "toast" + (err ? " err" : "");
+  t.innerHTML = `<i data-lucide="${err ? "circle-alert" : "check"}"></i><span>${esc(msg)}</span>`; icons();
+  requestAnimationFrame(() => t.classList.add("show"));
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), err ? 6000 : 2200);
+}
+function toggleTheme() {
+  const dark = document.documentElement.classList.toggle("dark");
+  try { localStorage.setItem("retr-theme", dark ? "dark" : "light"); } catch (e) {}
+  themeIcon();
+  if (S.step === "report") { renderKpis(); drawCharts(); }
+}
+function themeIcon() {
+  $("theme").innerHTML = `<i data-lucide="${document.documentElement.classList.contains("dark") ? "sun" : "moon"}"></i>`; icons();
 }
 function go(step) {
   if (step !== "upload" && !(S.state && S.state.loaded)) step = "upload";
+  if (step === "report" && !S.report) step = "details";
   S.step = step;
-  for (const s of ["upload", "review", "details", "report"]) $(s).classList.toggle("hidden", s !== step);
   const order = ["upload", "review", "details", "report"];
-  document.querySelectorAll("#steps li").forEach(li => {
+  for (const s of order) { const el = $(s); el.classList.toggle("hidden", s !== step); if (s === step) { el.classList.remove("fade"); void el.offsetWidth; el.classList.add("fade"); } }
+  document.querySelectorAll("#steps .step").forEach(li => {
     const i = order.indexOf(li.dataset.s), n = order.indexOf(step);
-    li.className = i < n ? "done" : i === n ? "now" : "";
+    li.className = "step" + (i < n ? " done" : i === n ? " now" : "");
+    li.querySelector(".n").innerHTML = i < n ? "&#10003;" : "0" + (i + 1);
   });
+  $("crumb").textContent = {upload: "New report", review: "Review", details: "Details", report: S.report ? S.report.label : "Report"}[step];
   if (step === "review") renderReview();
   if (step === "details") renderDetails();
+  if (step === "report") renderReport();
   window.scrollTo({top: 0});
+  icons();
 }
 
-/* ---------- upload ---------- */
+/* ------------------------------------------------------------- 01 upload */
 const drop = $("drop");
 ["dragenter", "dragover"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", ev => upload(ev.dataTransfer.files));
 $("file").addEventListener("change", ev => upload(ev.target.files));
-
-function readFile(f) {
-  return new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok({name: f.name, data: r.result}); r.onerror = bad; r.readAsDataURL(f); });
-}
+const readFile = f => new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok({name: f.name, data: r.result}); r.onerror = bad; r.readAsDataURL(f); });
 async function upload(list) {
   if (!list || !list.length) return;
-  drop.querySelector("strong").innerHTML = '<span class="spin"></span> Reading the export…';
-  try {
-    S.state = await api("/api/upload", {files: await Promise.all([...list].map(readFile))});
-    go("review");
-  } catch (e) { toast(e.message, true); }
-  drop.querySelector("strong").textContent = "Drop the export here, or click to choose";
-  $("file").value = "";
+  $("drop-title").innerHTML = '<span class="inline-flex items-center gap-2"><span class="spin"></span>Reading the export</span>';
+  try { S.state = await api("/api/upload", {files: await Promise.all([...list].map(readFile))}); S.report = null; go("review"); }
+  catch (e) { toast(e.message, true); }
+  $("drop-title").textContent = "Drop the RETR export here"; $("file").value = "";
 }
-async function useRaw() {
-  try { S.state = await api("/api/use-raw", {}); go("review"); } catch (e) { toast(e.message, true); }
-}
+async function useRaw() { try { S.state = await api("/api/use-raw", {}); S.report = null; go("review"); } catch (e) { toast(e.message, true); } }
 
-/* ---------- review ---------- */
+/* ------------------------------------------------------------- 02 review */
+const TAG = {related: ["p-violet", "users", "Possibly related"], units: ["p-amber", "building-2", "Unit count"], price: ["p-rose", "trending-down", "Price looks low"]};
 function renderReview() {
   const st = S.state, cards = st.cards, left = cards.length - st.answered;
   const ruleRemoved = st.removed.filter(r => !r.restored).length;
-  $("review-lede").textContent = `${st.files.join(", ")}: ${st.records} records. The rules removed ${ruleRemoved} that aren't arm's-length sales. ` +
-    (cards.length ? `${cards.length} sale${cards.length > 1 ? "s look" : " looks"} off and need${cards.length > 1 ? "" : "s"} your call before they go in the report.` : "Nothing looks off.");
-  $("summary").innerHTML = [["Records in file", st.records], ["Removed by rules", ruleRemoved], ["Outliers to review", cards.length], ["In the report now", st.included]]
-    .map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join("");
-  $("q-head").textContent = cards.length ? `Outliers: ${st.answered} of ${cards.length} answered` : "No outliers to review";
-  $("bar").style.width = cards.length ? pct(st.answered / cards.length) : "100%";
+  $("files-label").textContent = st.files.join(" · ");
+  $("review-lede").textContent = cards.length
+    ? `${cards.length} sale${cards.length > 1 ? "s don't" : " doesn't"} add up. Each needs your answer before it can go in the report.`
+    : "Nothing looks off. Continue when you're ready.";
+  $("summary").innerHTML = [["Records in file", st.records, "files"], ["Removed by rules", ruleRemoved, "filter"], ["Outliers", cards.length, "scan-search"], ["In the report", st.included, "circle-check"]]
+    .map(([a, b, ic], i) => `<div class="px-5 py-4 ${i ? "md:border-l hair" : ""} ${i === 1 || i === 3 ? "border-l hair" : ""} ${i > 1 ? "max-md:border-t" : ""}">
+      <p class="micro flex items-center gap-1.5"><i data-lucide="${ic}" style="width:13px;height:13px"></i>${a}</p><p class="kpi-value display mt-1.5 text-[30px]">${b}</p></div>`).join("");
+  $("q-head").textContent = cards.length ? "Outliers" : "No outliers";
+  $("q-count").textContent = cards.length ? `${st.answered} / ${cards.length} answered` : "";
+  $("bar").style.width = cards.length ? (st.answered / cards.length * 100) + "%" : "100%";
   $("cards").innerHTML = cards.map(cardHTML).join("");
-  $("missing").innerHTML = st.missing.map(m => `<div class="note"><b>Missing sale:</b> ${esc(m.address)}, ${esc(m.town)} was corrected on ${day(m.corrected)}, but its original filing (document ${esc(m.doc)}) isn't in this export, so its price is unknown. Look it up on the DOR site; it's noted in the report.</div>`).join("");
+  $("missing").innerHTML = st.missing.map(m => `<div class="card flex gap-3 px-5 py-4 text-[13px]"><i data-lucide="file-question" class="mt-0.5 text-faint"></i>
+    <div><b class="font-medium">Possibly missing sale: ${esc(m.address)}, ${esc(m.town)}.</b> <span class="text-muted">A correction was recorded ${day(m.corrected)}, but the original filing (<span class="mono">${esc(m.doc)}</span>) isn't in this export, so its price is unknown. It's noted in the report.</span></div></div>`).join("");
   renderRemoved();
   $("to-details").disabled = left > 0;
   $("left").textContent = left > 0 ? `${left} left to answer` : "";
+  icons();
 }
-
 function cardHTML(c) {
   const d = S.drafts[c.doc] ?? (c.answer ? {...c.answer} : {keep: null, units: null, note: ""});
   S.drafts[c.doc] = d;
-  const tags = [...new Set(c.flags.map(f => f.kind))].map(k =>
-    `<span class="tag ${k}">${k === "related" ? "Possibly related" : k === "price" ? "Price looks low" : "Unit count"}</span>`).join("");
-  const head = `<div class="card-h"><div><div class="addr">${esc(c.address)} <span class="meta">· ${esc(c.town)}</span></div>
-      <div class="meta">${esc(c.quarter)} · recorded ${day(c.recorded)} · document ${esc(c.doc)}</div></div><div class="tags">${tags}</div></div>
-    <div class="facts"><div><small>Price</small>${usd(c.price)}</div><div><small>Units filed</small>${c.units}</div>
-      <div><small>Per unit</small>${usd(c.ppu)}</div><div><small>Seller → Buyer</small>${esc(c.seller)} → ${esc(c.buyer)}</div></div>`;
-  if (c.answer && !S.editing?.[c.doc]) {
+  const tags = [...new Set(c.flags.map(f => f.kind))].map(k => `<span class="pill ${TAG[k][0]}"><i data-lucide="${TAG[k][1]}"></i>${TAG[k][2]}</span>`).join("");
+  const facts = [["Price", usd(c.price)], ["Units filed", c.units], ["Per unit", usd(c.ppu)]].map(([a, b]) =>
+    `<div><p class="micro">${a}</p><p class="mono mt-0.5 text-[13px]">${b}</p></div>`).join("");
+  const head = `<div class="flex flex-wrap items-start gap-3 px-5 pt-4">
+      <div class="min-w-0"><div class="flex flex-wrap items-baseline gap-x-2"><span class="display text-[18px]">${esc(c.address)}</span><span class="text-[13px] text-muted">${esc(c.town)}</span></div>
+      <div class="mt-0.5 text-[12px] text-faint"><span class="mono">${esc(c.quarter)}</span> · recorded ${day(c.recorded)} · doc <span class="mono">${esc(c.doc)}</span></div></div>
+      <div class="ml-auto flex flex-wrap gap-1.5">${tags}</div></div>
+    <div class="mx-5 mt-3 grid grid-cols-3 gap-4 rounded-[10px] border hair bg-sunk px-4 py-3 md:grid-cols-[repeat(3,minmax(0,.6fr))_minmax(0,2fr)]">${facts}
+      <div class="col-span-3 md:col-span-1"><p class="micro">Seller → buyer</p><p class="mt-0.5 truncate text-[13px]" title="${esc(c.seller)} → ${esc(c.buyer)}">${esc(c.seller)} <span class="text-faint">→</span> ${esc(c.buyer)}</p></div></div>`;
+  if (c.answer && !S.editing[c.doc]) {
     const a = c.answer;
-    const v = `<span>` + (a.keep ? `<span class="verdict keep">Included</span>${a.units ? ` with ${a.units} units` : c.ask_units ? ", unit count unknown" : ""}` : `<span class="verdict drop">Excluded</span>`) + `</span>`;
-    return `<article class="card answered">${head}<div class="done-line">${v}${a.note ? ` <span class="hint">· ${esc(a.note)}</span>` : ""}
-      <div style="flex:1"></div><button class="btn sm" onclick="edit('${c.doc}')">Change</button></div></article>`;
+    const verdict = a.keep ? `<span class="pill p-green"><i data-lucide="check"></i>Included</span><span class="text-[13px] text-muted">${a.units ? `with <span class="mono">${a.units}</span> units` : c.ask_units ? "unit count unknown" : ""}</span>`
+                           : `<span class="pill p-rose"><i data-lucide="x"></i>Excluded</span>`;
+    return `<article class="card hoverable answered overflow-hidden">${head}<div class="mt-3 flex items-center gap-2 border-t hair px-5 py-3">${verdict}
+      ${a.note ? `<span class="truncate text-[12.5px] text-faint">· ${esc(a.note)}</span>` : ""}<div class="flex-1"></div>
+      <button class="btn quiet sm" onclick="edit('${c.doc}')"><i data-lucide="pencil"></i>Change</button></div></article>`;
   }
-  const f = c.finding, busy = S.busy[c.doc];
-  const researchBtn = S.status.agents
-    ? `<button class="btn sm" ${busy ? "disabled" : ""} onclick="research('${c.doc}')">${busy ? '<span class="spin"></span> Researching…' : f ? "Research again" : "Research with AI"}</button>`
-    : "";
-  const research = f ? `<div class="research"><div class="lbl">Research · ${f.method === "agent" ? "AI agent" : "manual"} ${researchBtn}</div>${esc(f.summary)}
-      <div class="chips">${f.related_probability != null && c.flags.some(x => x.kind === "related") ? `<span class="chip">Related: ${pct(f.related_probability)} likely</span>` : ""}
-      ${f.units_estimate ? `<span class="chip">Units found: ${f.units_estimate} (${pct(f.units_confidence)} confident)</span>` : ""}</div>
-      ${f.sources?.length ? `<div class="sources">${f.sources.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join("")}</div>` : ""}</div>`
-    : researchBtn ? `<div class="research"><div class="lbl">Research ${researchBtn}</div>No research yet. The agent searches listings and public records, then suggests an answer.</div>` : "";
+  const f = c.finding, busy = S.busy[c.doc], showRel = c.flags.some(x => x.kind === "related");
+  const rBtn = S.status.agents ? `<button class="btn sm" ${busy ? "disabled" : ""} onclick="research('${c.doc}')">${busy ? '<span class="spin"></span>Researching' : `<i data-lucide="sparkles"></i>${f ? "Research again" : "Research with AI"}`}</button>` : "";
+  const research = f ? `<div class="research mt-3 px-4 py-3">
+      <div class="flex items-center gap-2"><p class="micro">Research · ${f.method === "agent" ? "AI agent" : "manual"}</p><div class="flex-1"></div>${rBtn}</div>
+      <p class="mt-1.5 text-[13px] leading-relaxed">${esc(f.summary)}</p>
+      <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+        ${f.related_probability != null && showRel ? `<span class="pill p-neutral">Related <span class="mono">${Math.round(f.related_probability * 100)}%</span></span>` : ""}
+        ${f.units_estimate ? `<span class="pill p-neutral">Units found <span class="mono">${f.units_estimate}</span> · <span class="mono">${Math.round(f.units_confidence * 100)}%</span> sure</span>` : ""}
+        ${(f.sources || []).map(s => `<a class="src-link ml-1 text-[12px]" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join("")}</div></div>`
+    : rBtn ? `<div class="research mt-3 flex items-center gap-3 px-4 py-3 text-[13px] text-muted"><span class="flex-1">No research yet. The agent checks listings and public records, then suggests an answer.</span>${rBtn}</div>` : "";
   const s = c.suggestion;
-  const sugg = s ? `<div class="suggest"><b>Suggested:</b><span class="grow">${s.keep ? "Include" + (s.units ? ` with ${s.units} units` : "") : "Exclude"}. ${esc(s.why)}</span>
-      <button class="btn sm" onclick='useSuggestion("${c.doc}", ${JSON.stringify(s)})'>Use this</button></div>` : "";
-  return `<article class="card">${head}<div class="body">
-    <p class="q">${esc(c.question)}</p><ul class="why">${c.flags.map(x => `<li>${esc(x.text)}</li>`).join("")}</ul>
+  const sugg = s ? `<div class="mt-3 flex flex-wrap items-center gap-3 rounded-[10px] border border-dashed px-4 py-2.5 text-[13px]" style="border-color:var(--c-line-strong)">
+      <span class="pill ${s.keep ? "p-green" : "p-rose"}">Suggested: ${s.keep ? "include" + (s.units ? ` · ${s.units} units` : "") : "exclude"}</span>
+      <span class="min-w-0 flex-1 text-muted">${esc(s.why)}</span><button class="btn sm" onclick="useSuggestion('${c.doc}')">Use this</button></div>` : "";
+  return `<article class="card hoverable overflow-hidden">${head}<div class="px-5 pb-5 pt-4">
+    <p class="text-[14.5px] font-semibold">${esc(c.question)}</p>
+    <ul class="mt-1.5 space-y-1 text-[13px] text-muted">${c.flags.map(x => `<li class="flex gap-2"><span class="text-faint">—</span><span>${esc(x.text)}</span></li>`).join("")}</ul>
     ${research}${sugg}
-    <div class="answer">
-      <div class="seg"><button class="${d.keep === true ? "on keep" : ""}" onclick="setKeep('${c.doc}', true)">Include</button><button class="${d.keep === false ? "on drop" : ""}" onclick="setKeep('${c.doc}', false)">Exclude</button></div>
-      ${c.ask_units && d.keep !== false ? `<input type="number" min="1" placeholder="Correct unit count" value="${d.units ?? ""}" oninput="S.drafts['${c.doc}'].units = this.value">` : ""}
-      <input type="text" placeholder="Note (optional), e.g. confirmed with the broker" value="${esc(d.note)}" oninput="S.drafts['${c.doc}'].note = this.value">
-      <button class="btn primary sm" ${d.keep == null ? "disabled" : ""} onclick="save('${c.doc}')">Save answer</button>
+    <div class="mt-4 flex flex-wrap items-center gap-2.5">
+      <div class="seg"><button class="${d.keep === true ? "on keep" : ""}" onclick="setKeep('${c.doc}', true)"><i data-lucide="check"></i>Include</button><button class="${d.keep === false ? "on drop" : ""}" onclick="setKeep('${c.doc}', false)"><i data-lucide="x"></i>Exclude</button></div>
+      ${c.ask_units && d.keep !== false ? `<input class="field mono w-[170px] text-[13px]" type="number" min="1" placeholder="Correct unit count" value="${d.units ?? ""}" oninput="S.drafts['${c.doc}'].units = this.value">` : ""}
+      <input class="field min-w-[180px] flex-1" placeholder="Note (optional), e.g. confirmed with the broker" value="${esc(d.note)}" oninput="S.drafts['${c.doc}'].note = this.value">
+      <button class="btn primary" ${d.keep == null ? "disabled" : ""} onclick="save('${c.doc}')">Save answer</button>
     </div></div></article>`;
 }
 function setKeep(doc, v) { S.drafts[doc].keep = v; renderReview(); }
-function edit(doc) { S.editing = {...(S.editing || {}), [doc]: true}; renderReview(); }
-async function useSuggestion(doc, s) { S.drafts[doc] = {keep: s.keep, units: s.units, note: "Accepted suggestion: " + s.why}; await save(doc); }
+function edit(doc) { S.editing[doc] = true; renderReview(); }
+async function useSuggestion(doc) {
+  const s = S.state.cards.find(c => c.doc === doc).suggestion;
+  S.drafts[doc] = {keep: s.keep, units: s.units, note: "Accepted suggestion: " + s.why};
+  await save(doc);
+}
 async function save(doc) {
   const d = S.drafts[doc];
   try {
     S.state = await api("/api/decide", {doc, keep: d.keep, units: d.keep ? (d.units || null) : null, note: d.note || ""});
-    delete S.drafts[doc]; if (S.editing) delete S.editing[doc];
-    renderReview(); toast("Saved");
+    delete S.drafts[doc]; delete S.editing[doc]; S.report = null;
+    renderReview(); toast("Answer saved");
   } catch (e) { toast(e.message, true); }
 }
 async function research(doc) {
   S.busy[doc] = true; renderReview();
-  try { S.state = await api("/api/investigate", {doc}); toast("Research done"); }
-  catch (e) { toast(e.message, true); }
+  try { S.state = await api("/api/investigate", {doc}); toast("Research done"); } catch (e) { toast(e.message, true); }
   delete S.busy[doc]; renderReview();
 }
+function toggleRemoved() {
+  const closed = $("removed-box").classList.toggle("hidden");
+  $("removed-chev").style.transform = closed ? "" : "rotate(90deg)";
+}
 function renderRemoved() {
-  const st = S.state, rows = st.removed;
-  $("removed-sum").textContent = `Removed automatically (${rows.filter(r => !r.restored).length})` +
-    (rows.some(r => r.restored) ? `, ${rows.filter(r => r.restored).length} included anyway` : "");
+  const rows = S.state.removed, n = rows.filter(r => !r.restored).length, back = rows.filter(r => r.restored).length;
+  $("removed-title").textContent = `Removed automatically · ${n}` + (back ? ` (${back} put back)` : "");
   const groups = {};
   rows.forEach(r => (groups[r.group] ??= []).push(r));
-  $("removed").innerHTML = Object.entries(groups).map(([g, rs]) =>
-    `<tr class="grp"><td colspan="6">${esc(g)} (${rs.length})</td></tr>` + rs.map(r =>
-      `<tr class="${r.restored ? "restored" : ""}"><td><b>${esc(r.address)}</b><br><span class="hint">${esc(r.town)} · ${esc(r.seller)} → ${esc(r.buyer)}</span></td>
-       <td style="white-space:nowrap">${esc(r.quarter)}</td><td class="num">${r.units}</td><td class="num">${usd(r.price)}</td><td class="hint">${esc(r.why)}</td>
-       <td class="num">${r.price > 0 ? `<button class="btn sm" onclick="restore('${r.doc}', ${!r.restored})">${r.restored ? "Undo" : "Include anyway"}</button>` : ""}</td></tr>`).join("")).join("");
+  $("removed").innerHTML = Object.entries(groups).map(([g, rs]) => `<tr class="grp"><td colspan="6">${esc(g)} · ${rs.length}</td></tr>` + rs.map(r =>
+    `<tr class="${r.restored ? "restored" : ""}"><td><div class="font-medium">${esc(r.address)}</div><div class="text-[12px] text-faint">${esc(r.town)} · ${esc(r.seller)} → ${esc(r.buyer)}</div></td>
+     <td class="mono whitespace-nowrap text-[12px]">${esc(r.quarter)}</td><td class="r mono">${r.units}</td><td class="r mono">${usd(r.price)}</td>
+     <td class="max-w-[300px] text-[12.5px] text-muted">${esc(r.why)}</td>
+     <td class="r">${r.price > 0 ? `<button class="btn sm" onclick="restore('${r.doc}', ${!r.restored})">${r.restored ? '<i data-lucide="undo-2"></i>Undo' : '<i data-lucide="plus"></i>Include'}</button>` : ""}</td></tr>`).join("")).join("");
 }
 async function restore(doc, keep) {
-  try {
-    S.state = await api("/api/decide", {doc, keep: keep ? true : null, note: keep ? "Included on review despite the rules" : ""});
-    renderReview(); toast(keep ? "Included" : "Removed again");
-  } catch (e) { toast(e.message, true); }
+  try { S.state = await api("/api/decide", {doc, keep: keep ? true : null, note: keep ? "Included on review despite the rules" : ""}); S.report = null; renderReview(); toast(keep ? "Put back in the report" : "Removed again"); }
+  catch (e) { toast(e.message, true); }
 }
 
-/* ---------- details ---------- */
+/* ------------------------------------------------------------- 03 details */
 function renderDetails() {
   const def = S.status.defaults, q = $("quarter");
   if (!$("title").value) $("title").value = def.title;
@@ -373,45 +491,196 @@ function renderDetails() {
   const cur = q.value;
   q.innerHTML = S.state.quarters.map(x => `<option value="${x.key}">${x.label}</option>`).join("");
   if (cur && S.state.quarters.some(x => x.key === cur)) q.value = cur;
-  $("draft").textContent = S.status.agents ? "Draft it with AI" : "Draft it from the numbers";
+  $("draft").querySelector("span").textContent = S.status.agents ? "Draft it with AI" : "Draft it from the numbers";
 }
 async function draft() {
-  const b = $("draft"), label = b.textContent;
-  b.disabled = true; b.innerHTML = '<span class="spin"></span> Writing…';
+  const b = $("draft"), html = b.innerHTML;
+  b.disabled = true; b.innerHTML = '<span class="spin"></span>Writing';
   try {
     const r = await api("/api/describe", {quarter: $("quarter").value, pulled: $("pulled").value});
     $("desc").value = r.text;
-    $("src").textContent = r.source === "agent" ? "Written by AI; every number checked against the data." : "Written from the computed figures.";
+    $("src").textContent = r.source === "agent" ? "Written by AI. Every number was checked against the data." : "Written from the computed figures.";
   } catch (e) { toast(e.message, true); }
-  b.disabled = false; b.textContent = label;
+  b.disabled = false; b.innerHTML = html; icons();
 }
 async function build() {
-  const b = $("build");
-  b.disabled = true; b.innerHTML = '<span class="spin"></span> Building…';
+  const b = $("build"), html = b.innerHTML;
+  b.disabled = true; b.innerHTML = '<span class="spin"></span>Building';
   try {
     const r = await api("/api/build", {quarter: $("quarter").value, pulled: $("pulled").value, title: $("title").value,
       prepared_by: $("by").value, contact: $("contact").value, description: $("desc").value});
     S.status.defaults = {title: $("title").value, prepared_by: $("by").value, contact: $("contact").value};
-    const t = r.tiles, stamp = "?t=" + Date.now();
-    $("r-title").textContent = `${$("title").value}, ${r.label}`;
-    $("r-lede").textContent = r.partial ? "Preliminary: the quarter isn't over yet, so this covers sales recorded so far." : "Ready to send.";
-    $("tiles").innerHTML = [["Sales", t.sales, t.prev_sales], ["Total volume", t.volume, t.prev_volume], ["Units sold", t.units, t.prev_units], ["Median price per unit", t.median_ppu, t.prev_median_ppu]]
-      .map(([a, v, p]) => `<div class="tile"><small>${a}</small><b>${esc(v)}</b><span>${p != null ? esc(t.prev_label) + ": " + esc(p) : "&nbsp;"}</span></div>`).join("");
-    $("dl-pdf").href = r.pdf; $("dl-xlsx").href = r.xlsx; $("viewer").src = r.pdf + stamp;
+    S.report = {...r, title: $("title").value, stamp: Date.now()}; S.band = "all"; S.tab = "overview";
     go("report");
   } catch (e) { toast(e.message, true); }
-  b.disabled = false; b.textContent = "Build report";
+  b.disabled = false; b.innerHTML = html; icons();
 }
 
-/* ---------- start ---------- */
+/* ------------------------------------------------------------- 04 report */
+const median = a => { const s = a.filter(x => x != null).sort((x, y) => x - y); if (!s.length) return null; const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const kpis = rows => ({n: rows.length, volume: rows.reduce((t, r) => t + r.price, 0), units: rows.reduce((t, r) => t + r.units, 0), median: median(rows.map(r => r.ppu))});
+const filtered = q => S.report.dashboard.sales.filter(r => r.q === q && (S.band === "all" || r.band === S.band));
+const monthly = (rows, fn) => S.report.dashboard.months.map(m => fn(rows.filter(r => r.month === m)));
+
+function renderReport() {
+  const R = S.report, d = R.dashboard;
+  $("r-q").textContent = d.label;
+  $("r-title").textContent = R.title; $("r-cap").textContent = `${d.label} · apartment sales`;
+  $("r-prelim").classList.toggle("hidden", !R.partial);
+  $("r-lede").textContent = R.partial ? `Sales recorded through ${day(d.through)}. The quarter isn't over, so these figures will move.` : "Final for the quarter. The PDF is ready to send.";
+  $("dl-pdf").href = R.pdf; $("dl-xlsx").href = R.xlsx;
+  $("band-filter").innerHTML = [{key: "all", label: "All sizes"}, ...d.bands.map(b => ({key: b.key, label: b.key.replace("-", "–") + " units"}))]
+    .map(b => `<button data-b="${b.key}" class="${S.band === b.key ? "on" : ""}" onclick="setBand('${b.key}')">${b.label}</button>`).join("");
+  $("lg-cur").textContent = d.label; $("lg-prev").textContent = d.prev_label;
+  renderKpis(); renderSales(); tab(S.tab);
+  if (!$("viewer").src.includes(R.pdf)) $("viewer").src = R.pdf + "#view=FitH&t=" + R.stamp;
+  icons();
+}
+function setBand(b) {
+  S.band = b;
+  document.querySelectorAll("#band-filter button").forEach(x => x.classList.toggle("on", x.dataset.b === b));
+  renderKpis(); renderSales(); if (S.tab === "overview") drawCharts();
+}
+function tab(t) {
+  S.tab = t;
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  for (const x of ["overview", "sales", "pdf"]) $("t-" + x).classList.toggle("hidden", x !== t);
+  if (t === "overview") requestAnimationFrame(drawCharts);
+}
+
+function spark(values) {
+  // full-width sparkline: viewBox stretches, strokes stay crisp
+  const v = values.map(x => x ?? 0), w = 100, h = 30, max = Math.max(...v), min = Math.min(...v);
+  const pts = v.map((y, i) => [i * (w / (v.length - 1 || 1)), h - 2 - (y - min) / ((max - min) || 1) * (h - 6)]);
+  const line = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(2) + " " + p[1].toFixed(2)).join(" ");
+  const id = "g" + Math.random().toString(36).slice(2, 8), acc = css("--c-accent");
+  return `<svg width="100%" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="display:block;overflow:visible" aria-hidden="true">
+    <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${acc}" stop-opacity=".2"/><stop offset="1" stop-color="${acc}" stop-opacity="0"/></linearGradient></defs>
+    <path d="${line} L${w} ${h} L0 ${h} Z" fill="url(#${id})"/>
+    <path d="${line}" fill="none" stroke="${acc}" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+function trend(cur, prev) {
+  if (cur == null || !prev) return `<span class="pill p-neutral">no comparison</span>`;
+  const ch = (cur - prev) / prev, up = ch >= 0;
+  return `<span class="pill ${up ? "p-green" : "p-rose"} mono">${up ? "↗" : "↘"} ${pct(ch)}</span>`;
+}
+function renderKpis() {
+  const d = S.report.dashboard, cur = filtered(d.quarter), prev = filtered(d.prev), a = kpis(cur), b = kpis(prev), both = [...prev, ...cur];
+  const series = {n: monthly(both, rs => rs.length), volume: monthly(both, rs => rs.reduce((t, r) => t + r.price, 0)),
+                  units: monthly(both, rs => rs.reduce((t, r) => t + r.units, 0)), median: monthly(both, rs => median(rs.map(r => r.ppu)))};
+  const cards = [["Sales", "n", a.n, b.n, v => v], ["Total volume", "volume", a.volume, b.volume, mm],
+                 ["Units sold", "units", a.units, b.units, v => v.toLocaleString("en-US")], ["Median price / unit", "median", a.median, b.median, usd]];
+  $("kpis").innerHTML = cards.map(([label, k, cv, pv, f]) => `<div class="card hoverable p-5">
+      <div class="flex items-center justify-between gap-2"><p class="micro">${label}</p>${trend(cv, pv)}</div>
+      <p class="kpi-value display mt-3 text-[34px] leading-none whitespace-nowrap">${cv == null ? "n/a" : f(cv)}</p><div class="mt-3">${spark(series[k])}</div>
+      <p class="mt-3 text-[12px] text-faint">vs. <span class="mono">${pv == null ? "n/a" : f(pv)}</span> in ${d.prev_label}</p></div>`).join("");
+  const total = d.sales.filter(r => r.q === d.quarter).length;
+  $("filter-note").textContent = S.band === "all" ? `${total} sales in ${d.label} · sparklines show the last six months` : `${a.n} of ${total} sales in ${d.label}`;
+  $("sales-count").textContent = a.n;
+}
+
+/* charts */
+function chartBase() {
+  const line = css("--c-line"), faint = css("--c-faint");
+  return {
+    responsive: true, maintainAspectRatio: false, animation: {duration: 450, easing: "easeOutQuart"},
+    interaction: {mode: "index", intersect: false},
+    plugins: {legend: {display: false}, tooltip: {
+      backgroundColor: css("--tip-bg"), borderColor: "#2A2F38", borderWidth: 1, padding: {x: 12, y: 10}, cornerRadius: 8, displayColors: false,
+      titleColor: "#9BA1AB", titleFont: {family: "Jost", size: 11, weight: "500"}, titleMarginBottom: 6,
+      bodyColor: "#ECEDEE", bodyFont: {family: "Jost", size: 13}, bodySpacing: 4, caretSize: 5, caretPadding: 8}},
+    scales: {
+      x: {grid: {display: false}, border: {display: false}, ticks: {color: faint, font: {family: "Jost", size: 11.5}, maxRotation: 0, autoSkip: false}},
+      y: {grid: {color: line, drawTicks: false}, border: {display: false, dash: [3, 4]}, beginAtZero: true,
+          ticks: {color: faint, font: {family: "Jost", size: 11.5}, padding: 10, maxTicksLimit: 5, callback: v => mm(v)}}}
+  };
+}
+function upsert(id, cfg) {
+  const c = S.charts[id], theme = document.documentElement.className;
+  if (c && c.config.type === cfg.type && c._theme === theme) {
+    c.data.labels = cfg.data.labels;
+    cfg.data.datasets.forEach((ds, i) => Object.assign(c.data.datasets[i], ds));
+    c.options = cfg.options; c.update();
+    return;
+  }
+  if (c) c.destroy();
+  S.charts[id] = new Chart($(id), cfg);
+  S.charts[id]._theme = theme;
+}
+function drawCharts() {
+  if (!window.Chart || !S.report || $("t-overview").classList.contains("hidden")) return;
+  const d = S.report.dashboard, cur = filtered(d.quarter), prev = filtered(d.prev), acc = css("--c-accent"), faint = css("--c-faint"), base = chartBase();
+  const all = [...prev, ...cur], vol = monthly(all, rs => rs.reduce((t, r) => t + r.price, 0)), split = 3;
+  const sum = a => a.reduce((x, y) => x + y, 0);
+  $("c-month-sub").textContent = `${mm(sum(vol.slice(split)))} in ${d.label} vs. ${mm(sum(vol.slice(0, split)))} in ${d.prev_label}`;
+  const grad = ctx => { const {chart} = ctx, a = chart.chartArea; if (!a) return null;
+    const g = chart.ctx.createLinearGradient(0, a.top, 0, a.bottom); g.addColorStop(0, acc + "38"); g.addColorStop(1, acc + "00"); return g; };
+  upsert("c-month", {type: "line", data: {labels: d.months.map(monthName), datasets: [{
+      data: vol, borderColor: acc, borderWidth: 2, fill: true, backgroundColor: grad, cubicInterpolationMode: "monotone",
+      pointRadius: d.months.map((_, i) => i === d.months.length - 1 ? 3.5 : 0), pointHoverRadius: 5, pointBackgroundColor: acc, pointBorderWidth: 0,
+      segment: {borderDash: c => c.p1DataIndex < split ? [4, 4] : undefined, borderColor: c => c.p1DataIndex < split ? faint : acc}}]},
+    options: {...base, plugins: {...base.plugins, tooltip: {...base.plugins.tooltip, callbacks: {
+      title: it => `${it[0].label} · ${it[0].dataIndex >= split ? d.label : d.prev_label}`,
+      label: it => { const n = all.filter(r => r.month === d.months[it.dataIndex]).length; return [`${mm(it.raw)} volume`, `${n} sale${n === 1 ? "" : "s"}`]; }}}}}});
+
+  const towns = {}; cur.forEach(r => { towns[r.town] ??= {v: 0, n: 0}; towns[r.town].v += r.price; towns[r.town].n++; });
+  const tl = Object.entries(towns).sort((a, b) => b[1].v - a[1].v).slice(0, 8), cv = sum(cur.map(r => r.price));
+  $("c-town-sub").textContent = tl.length ? `${tl[0][0]} leads with ${Math.round(tl[0][1].v / cv * 100)}% of ${d.label} volume` : "No sales in this filter";
+  upsert("c-town", {type: "bar", data: {labels: tl.map(t => t[0].split(" ")), datasets: [{
+      data: tl.map(t => t[1].v), backgroundColor: tl.map((_, i) => i ? acc + "59" : acc), hoverBackgroundColor: acc,
+      borderRadius: {topLeft: 2, topRight: 2}, borderSkipped: false, maxBarThickness: 40}]},
+    options: {...base, plugins: {...base.plugins, tooltip: {...base.plugins.tooltip, callbacks: {
+      title: it => tl[it[0].dataIndex][0], label: it => [`${mm(it.raw)} volume`, `${tl[it.dataIndex][1].n} sale${tl[it.dataIndex][1].n === 1 ? "" : "s"}`]}}}}});
+
+  const pp = cur.filter(r => r.ppu).sort((a, b) => b.ppu - a.ppu).slice(0, 12), med = median(pp.map(r => r.ppu));
+  $("c-ppu-sub").textContent = pp.length ? `Median ${usd(med)} across ${pp.length} sale${pp.length === 1 ? "" : "s"} with confirmed units · hover a bar for the property` : "No confirmed unit counts in this filter";
+  const short = a => a.replace(/ & others$/, "").split(" ").slice(0, 2).join(" ");
+  const po = chartBase();
+  po.scales.y.ticks.callback = v => "$" + Math.round(v / 1000) + "k";
+  po.scales.x.ticks.display = false;
+  upsert("c-ppu", {type: "bar", data: {labels: pp.map(r => short(r.address)), datasets: [{
+      data: pp.map(r => r.ppu), backgroundColor: pp.map(r => r.ppu >= med ? acc : acc + "59"), hoverBackgroundColor: acc,
+      borderRadius: {topLeft: 2, topRight: 2}, borderSkipped: false, maxBarThickness: 30}]},
+    options: {...po, plugins: {...po.plugins, tooltip: {...po.plugins.tooltip, callbacks: {
+      title: it => `${pp[it[0].dataIndex].address} · ${pp[it[0].dataIndex].town}`,
+      label: it => [`${usd(it.raw)} per unit`, `${pp[it.dataIndex].units} units · ${mm(pp[it.dataIndex].price)}`]}}}}});
+}
+
+/* sales table */
+const COLS = [["date", "Date"], ["address", "Property"], ["town", "Municipality"], ["units", "Units", "r"], ["price", "Price", "r"], ["ppu", "Per unit", "r"], ["buyer", "Buyer"], ["seller", "Seller"]];
+function sortBy(k) { S.sort = {key: k, dir: S.sort.key === k ? -S.sort.dir : (["address", "town", "buyer", "seller"].includes(k) ? 1 : -1)}; renderSales(); }
+function renderSales() {
+  if (!S.report) return;
+  const d = S.report.dashboard, q = ($("q").value || "").toLowerCase(), {key, dir} = S.sort;
+  const rows = filtered(d.quarter).filter(r => !q || [r.address, r.town, r.buyer, r.seller].join(" ").toLowerCase().includes(q))
+    .sort((a, b) => { const x = a[key] ?? -Infinity, y = b[key] ?? -Infinity; return (x > y ? 1 : x < y ? -1 : 0) * dir; });
+  $("sales-head").innerHTML = COLS.map(([k, l, c]) => `<th class="sort ${c || ""}" onclick="sortBy('${k}')">${l}${key === k ? (dir > 0 ? " ↑" : " ↓") : ""}</th>`).join("");
+  $("sales-body").innerHTML = rows.length ? rows.map(r => `<tr>
+      <td class="mono whitespace-nowrap text-[12px] text-muted">${day(r.date)}</td>
+      <td class="font-medium">${esc(r.address)}${r.markers ? ` <span class="mono text-[11px] text-faint">${esc(r.markers)}</span>` : ""}</td>
+      <td class="text-muted">${esc(r.town)}</td><td class="r mono">${r.units}</td><td class="r mono">${usd(r.price)}</td>
+      <td class="r mono ${r.ppu ? "" : "text-faint"}">${r.ppu ? usd(r.ppu) : "n/a"}</td>
+      <td class="max-w-[200px] text-[12.5px]">${esc(r.buyer)}</td><td class="max-w-[200px] text-[12.5px] text-muted">${esc(r.seller)}</td></tr>`).join("")
+    : `<tr><td colspan="8" class="py-10 text-center text-muted">No sales match.</td></tr>`;
+  $("sales-note").textContent = `${rows.length} sale${rows.length === 1 ? "" : "s"} · click a column to sort`;
+  const marks = new Set(rows.flatMap(r => [...(r.markers || "")]));
+  $("sales-foot").textContent = [marks.has("†") && "† Possibly related parties, not confirmed.", marks.has("‡") && "‡ Unit count corrected on review.",
+    marks.has("*") && "* Unit count unconfirmed: no per-unit price, and left out of the median."].filter(Boolean).join("   ");
+}
+
+/* ------------------------------------------------------------- start */
 (async () => {
+  themeIcon();
   S.status = await api("/api/status");
-  $("ai").textContent = S.status.agents ? "AI agents on" : "AI agents off";
-  $("ai").className = "pill " + (S.status.agents ? "on" : "off");
-  $("ai").title = S.status.agents ? "Research and AI-written commentary are available" : "Set ANTHROPIC_API_KEY before starting to turn on research and AI commentary";
+  if (S.status.theme && S.status.theme.accent) document.documentElement.style.setProperty("--theme-accent", S.status.theme.accent);
+  const ai = $("ai");
+  ai.className = "pill " + (S.status.agents ? "p-green" : "p-neutral");
+  ai.querySelector("span").textContent = S.status.agents ? "AI on" : "AI off";
+  ai.title = S.status.agents ? "Research and AI-written commentary are available" : "Set ANTHROPIC_API_KEY before starting to turn on research and AI commentary";
   if (S.status.raw_files.length) {
-    $("rawbox").innerHTML = `Or continue with what's already in <code>data/raw</code> (${S.status.raw_files.map(esc).join(", ")}). <button class="btn sm" onclick="useRaw()">Use these</button>`;
-    $("rawbox").classList.remove("hidden");
+    const box = $("rawbox");
+    box.innerHTML = `<i data-lucide="folder-open" class="text-faint"></i><span class="min-w-0 flex-1 truncate text-muted">Already in <span class="mono text-[12px]">data/raw</span>: ${S.status.raw_files.map(esc).join(", ")}</span><button class="btn sm" onclick="useRaw()">Use these</button>`;
+    box.classList.remove("hidden"); box.classList.add("flex");
   }
   S.state = await api("/api/state");
   go(S.state.loaded ? "review" : "upload");

@@ -74,6 +74,11 @@ def test_full_flow(server):
     code, out = call("/api/build", {"quarter": "2026Q4", "pulled": "2026-12-31", "title": "XYZ Report", "prepared_by": "XYZ Real Estate",
                                     "description": d["text"]})
     assert code == 200, out
+    dash = [x for x in out["dashboard"]["sales"] if x["q"] == "2026Q4"]
+    assert len(dash) == out["kpi"]["n"] and sum(x["price"] for x in dash) == out["kpi"]["volume"]
+    import statistics
+    assert statistics.median(x["ppu"] for x in dash if x["ppu"]) == out["kpi"]["median_ppu"]
+    assert out["dashboard"]["months"] == ["2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"]
     code, pdf = call(out["pdf"])
     assert code == 200 and pdf[:4] == b"%PDF"
     saved = json.loads(app.decisions.read_text())

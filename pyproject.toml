@@ -22,7 +22,7 @@ retr-report = "retr_report.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-retr_report = ["web/*.html"]
+retr_report = ["web/*.html", "render/fonts/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

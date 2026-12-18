@@ -1,0 +1,13 @@
+# Copy to dane_multifamily.local.toml (git-ignored) and fill in. Anything here overrides the main config.
+
+[report]
+prepared_by = "Your Brokerage"
+contact = "123 Main St, Madison, WI · 608-555-0100 · example.com"
+
+[theme]
+accent = "#00ACD8"
+accent_text = "#007FA3"
+cover_title = "Multifamily"
+# cover_image = "brand/cover.jpg"   # a photo you own the rights to (relative to this folder)
+# logo = "brand/logo.png"           # PNG, shown on the cover
+# disclaimer = "Brokerage license #00000. Information deemed reliable but not guaranteed."

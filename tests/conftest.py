@@ -1,4 +1,4 @@
-import tomllib
+from retr_report.config import load_config
 from pathlib import Path
 
 import pytest
@@ -13,7 +13,7 @@ FIX = ROOT / "tests" / "fixtures"
 
 @pytest.fixture
 def cfg():
-    return tomllib.loads((ROOT / "config" / "dane_multifamily.toml").read_text())
+    return load_config(ROOT / "config" / "dane_multifamily.toml")
 
 
 @pytest.fixture

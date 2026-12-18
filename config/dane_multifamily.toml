@@ -8,6 +8,13 @@ max_units = 200
 prepared_by = "XYZ Real Estate"
 contact = ""
 
+[theme]
+# Look of the PDF and the dashboard. Put a real company's details in dane_multifamily.local.toml
+# (git-ignored; see dane_multifamily.local.example.toml) so they never reach the public repo.
+accent = "#00ACD8"
+accent_text = "#007FA3"
+cover_title = "Multifamily"
+
 [rules]
 # A sale is questioned when its price per unit is outside these multiples of the typical sale.
 low_ppu_ratio = 0.333
