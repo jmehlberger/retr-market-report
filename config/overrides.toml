@@ -1,0 +1,10 @@
+# Reviewer decisions. These always beat the rules and the agents.
+# One block per document number:
+#
+# [deal.6136100]
+# keep = false            # drop the sale from the report
+# note = "Partial interest, not a full sale"
+#
+# [deal.6119580]
+# units = 120             # the correct total unit count
+# note = "Per broker, 120 units including the annex"

@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "retr-market-report"
+version = "0.1.0"
+description = "Quarterly multifamily market reports from Wisconsin DOR real estate transfer data, with research and commentary agents."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["reportlab>=4.0", "openpyxl>=3.1"]
+
+[project.optional-dependencies]
+agents = ["anthropic>=0.40"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+retr-report = "retr_report.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

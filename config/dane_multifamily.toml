@@ -1,0 +1,23 @@
+# Report settings. Copy this file to cover another county or size range.
+
+[report]
+title = "Dane County Multifamily Report"
+county = "Dane"
+min_units = 5
+max_units = 200
+prepared_by = "XYZ Real Estate"
+contact = ""
+
+[rules]
+# A sale is questioned when its price per unit is outside these multiples of the typical sale.
+low_ppu_ratio = 0.333
+high_ppu_ratio = 2.5
+# Research only changes a unit count when it is at least this confident.
+min_unit_confidence = 0.7
+# "keep": questioned sales stay in the report with a footnote. "hold": they wait for a reviewer.
+flagged_policy = "keep"
+
+[agents]
+model = "claude-sonnet-5-5"
+web_search_tool = "web_search_20250305"
+max_searches = 5

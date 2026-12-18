@@ -1,0 +1,12 @@
+{
+  "doc": "7000221",
+  "question": "Price covers 2 addresses, but only 24 units are listed.",
+  "related_probability": null,
+  "units_estimate": 48,
+  "units_confidence": 0.9,
+  "summary": "Synthetic example: listings show 24 units at each of the two addresses, so the sale covers 48 units.",
+  "sources": [{"title": "Example listing", "url": "https://example.com/listing"}],
+  "method": "manual",
+  "model": "",
+  "created": "2026-12-17"
+}
